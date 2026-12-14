@@ -502,3 +502,74 @@ so the three runs predate the final wording. The next hosted reference run is th
 four other candidate skill texts, the solver wrote a helper that returns `null`, although the
 skill was loaded in every one of them. No skill wording tried changed that rate by more than two
 runs of the same text differ, so this change adds no lookup rule to the skill. #188 tracks it.
+
+## The always-on rule and `33` (2026-12-14)
+
+`rules/java-optionals.md` is new. Tessl installs it into the agent's standing instructions, so the
+solver has it before it reads the task. It was added because the solver ignored two statements of
+`SKILL.md` in `33` at a steady rate, whatever the wording: across the 60 with-skill runs of the
+table above and of four other candidate texts, 10 returned `null` from a lookup helper and 6
+ended the lookup in `findFirst()`. On the final wording of the checklist those shapes score 53
+and 87. The skill was activated in all 16.
+
+`33` with the skill, ten runs each. The scores are Tessl's. The checklist was reworded between
+the first three runs and the fourth; replayed locally on the final wording, the first three keep
+every score except the 87, which becomes 92:
+
+| Runtime text | Runs | Scores | Null helper or `findFirst()` |
+| --- | --- | --- | --- |
+| #181, no rule | `01a275f7-a2ee-7652-b8f8-43e403fa06a5` | 8 at 100, 2 at 53 | 2 of 10 |
+| #181 and the rule, first wording (five rules) | `01a27614-07ae-76e7-b0c0-ddfac88b9de8`, `01a2762e-f66e-75a2-9f21-30bc91c47a35` | 19 at 100, 1 at 87 | 0 of 20 |
+| #181 and the rule, two rules | `01a27661-01be-7567-857f-b5ad9c6ae336` | 8 at 100, 2 at 92 | 0 of 10 |
+
+The three runs under 100 with the rule all split the lookup into one pipeline for the exact form
+and one for the `option=value` form. The 87 lost 6 points for that on the lookup item and 4 on
+"Uses Optional result directly"; the final wording counts it once, in the lookup item. That is 3
+of 30, and nothing in the rule or the skill addresses it beyond the worked example. #188 tracks
+`33`.
+
+### Why the rule holds two rules only
+
+The first wording also told the solver to consume an `Optional` once and to keep a plain branch at
+checked IO. A code review found those two broader than `SKILL.md`, so a second wording spelled out
+their limits: a presence check that reads no value is fine, and at a checked boundary the code
+returns from the empty guard and then reads the value. On that wording the main run
+`01a27657-8935-77cd-bb87-fdd8a1dbade8` scored 44 on `56`, whose solution kept the `isEmpty()` and
+`get()` the task asks to remove, and 92 on `45` for an `isEmpty()` pre-check. `56` scored 100 in
+the three main runs on the other wordings. One run is thin evidence, but the miss is the code that
+sentence describes, so the rule now holds only the two statements the solver was measured
+ignoring, and every exception stays in `SKILL.md`. `docs/agents/skill-behavior.md` records that
+as a maintenance rule.
+
+## Reference with the skill on the Sonnet 5.5 judge (2026-12-14)
+
+All 42 reference scenarios ran once with the skill on the text with the two-rule file, run
+`01a27675-26b5-719d-ab5b-87fe6dd2ed36`. The skill was activated in every cell. 36 scored 100,
+`33`, `50` and `54` among them. The other six:
+
+| Scenario | Score | What the judge took points for |
+| --- | --- | --- |
+| `60-usable-retry-hint-before-fallback` | 91 | the negative check sits in `parseRetryIn`, not in a `filter` of the pipeline |
+| `08-nullable-interop` | 95 | the review calls a boundary change an API change, "framing slightly muddled" |
+| `14-review-null-workaround` | 96 | "slightly less explicit about being the same smell" |
+| `15-review-loop-overcorrection` | 96 | the review gives "the project rule" as its reason |
+| `41-setup-defaults-feature` | 98 | `orElseGet` nesting where the item names `or()` |
+| `53-domain-selection-lazy-fallback` | 99 | a stream over the varargs names, "a slight extra" |
+
+None of the six solutions has a defect its task names. Replayed with the local judge on the old
+wording, `53`, `15` and `60` scored 100 in both gradings, while `08` scored 87 and 91 against 95
+hosted, so the items left the size of a deduction to the judge. Seven items in the six scenarios
+now list what earns full marks and what each defect costs; names and weights are unchanged. On the
+new wording the six hosted solutions score 100 in each of three local gradings, and the November
+solutions keep their grades: with the skill 100 in every grading, without it 45 for `08` (50
+before), 26 for `15`, 58 for `41`, 100 for `14` and `53`, 98 and 99 for `60` (97 and 96 before).
+
+The review of `15` cited the rule file as its reason, and the review of `08` quoted the skill.
+`SKILL.md` step 7 and the rule now say to explain the Java behavior instead. The six scenarios
+then ran again with the skill, on that text and the new wording, run
+`01a2768c-aa0d-76fe-83cf-695a46e59985`: 100 in all six.
+
+Not run, because Tessl blocked hosted runs while the main run on the same text was under way
+(`blocked: true` at 5,080 credits): the reference suite without the skill on the Sonnet 5.5
+judge, and the 36 other reference scenarios on the text with the step 7 sentence. #183 lists the
+commands.

@@ -350,3 +350,45 @@ regraded by Sonnet 5.5 on the new wording, twice without the skill and four time
 
 These are local regrades of one run, not a hosted benchmark. The next hosted main run decides the
 published numbers.
+
+## Main with the always-on rule (2026-12-14)
+
+Hosted main runs of 2026-12-14, both arms, on the reworded checklists. The runtime text changed
+between them, so each row says which one it ran on; `evals-reference/NUMBERING.md` explains the
+rule file and its wordings. The skill was activated in every with-skill cell.
+
+| Run | Runtime text | Without skill | With skill | Lift |
+| --- | --- | --- | --- | --- |
+| `01a27641-3bd2-70d8-97a2-501aefdecea7` | #181 and the rule, first wording | 271 | 600 | 2.21x |
+| `01a2764d-f8bb-7411-805d-4ac7ccfbb8a6` | the same, step 2 trimmed | 260 | 587 | 2.26x |
+| `01a27657-8935-77cd-bb87-fdd8a1dbade8` | the rule with its exceptions spelled out | 296 | 536 | 1.81x |
+| `01a27660-af64-72e7-b4c3-d126adfda5cb` | the two-rule file | 280 | 600 | 2.14x |
+
+Per scenario, without the skill and with it:
+
+| Scenario | First wording | Step 2 trimmed | Exceptions spelled out | Two rules |
+| --- | --- | --- | --- | --- |
+| `37-implement-frontmatter-port` | 60, 100 | 52, 100 | 64, 100 | 60, 100 |
+| `45-workflow-validation-cleanup` | 40, 100 | 33, 100 | 53, 92 | 40, 100 |
+| `51-presence-selects-enum-value` | 28, 100 | 32, 87 | 36, 100 | 22, 100 |
+| `55-side-effecting-ifpresentorelse-lookup` | 35, 100 | 35, 100 | 35, 100 | 35, 100 |
+| `56-optional-helper-trigger-lifecycle-refactor` | 42, 100 | 42, 100 | 42, 44 | 57, 100 |
+| `57-catalog-validation-bound-once` | 66, 100 | 66, 100 | 66, 100 | 66, 100 |
+
+The 87 of `51` is the private helper that picks the enum, the shape that cost 2 points in one of
+eight runs on 2026-11-09. The Sonnet 5.5 judge takes 9 points for the helper and 4 for a
+condition that compares its result. `51`'s two items are not pinned, so the size of that
+deduction is the judge's.
+
+Step 2 of `SKILL.md` lost its sentence on what `map` and `flatMap` are for: the Tessl review
+scored the text 97 with it twice (`01a27640-b172-74d8-b918-203fd7469c63`,
+`01a27643-b259-755d-8650-1555d4c88b37`, the second forced) and 100 without it
+(`01a27648-cdc6-73ee-84cf-01d3174892b6`). The final text, with the step 7 sentence on explaining
+Java behavior, scored 100 in `01a2768a-bcc9-70f4-b16f-932378f38860`.
+
+The main run on that final text, `01a2768c-dc7e-7075-b16e-2f6eb33ef4e3`, did not finish: 7 of its
+12 cells failed in the solver with `unrecognized_model`, and Tessl's usage report showed
+`blocked: true` at 5,080 credits while the run was under way. The cells that finished are `37`
+(56 without, 100 with), `51` (28 without, 100 with) and `57` without the skill (66). The
+published numbers stay those of the last complete run on a released text until a full main run
+on the final text exists. #183 lists the commands.
