@@ -70,9 +70,24 @@ python3 scripts/replay_hosted.py "$run_id" --scenario 33-implement-command-sanit
 ```
 
 The first argument is a run ID or a saved `tessl eval view --json`
-report. Without `--judge` the script uses the judge recorded for the
-solutions it replays and ignores `LOCAL_SCREEN_JUDGE`. A grade that the requested judge did not
-verifiably give is flagged on its line and left out of the summary.
+report. The script finds each scenario by its folder name in `evals/`,
+`evals-reference/` and `evals-regression/`. When the hosted path names
+`evals-reference/` or `evals-regression/` and that suite has the
+folder, it uses that one. `scripts/run_eval_suite.sh` stages every
+suite under `evals/`, so that path names no suite. If two suites then
+hold the same folder name, the script stops before grading and names
+both. It looks for a folder only when the scenario has a run to grade
+under the `--scenario` and `--arm` filters. When one replay grades the
+same folder name from two suites, each line and warning names the
+suite, and each suite gets its own summary line. Each run is staged in
+`<arm>/<scenario>/run-N/` in the output directory, which
+`scripts/local_screen.sh --summary` reads, or in
+`<arm>/<suite>.<scenario>/run-N/` when two suites of the replay share
+the folder name. Without
+`--judge` the script uses the judge recorded for the solutions it
+replays and ignores `LOCAL_SCREEN_JUDGE`. A grade that the requested
+judge did not verifiably give is flagged on its line and left out of
+the summary.
 The script replays only completed runs. `--repeats` grades each
 solution several times and reports the largest spread. Output goes to
 a new directory under the system temp dir unless `--out` names another
