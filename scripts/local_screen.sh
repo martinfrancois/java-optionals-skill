@@ -2,7 +2,8 @@
 # Screen eval scenarios locally before spending Tessl credits: run each scenario
 # through Claude Code with DeepSeek V4.1 Flash as the solver and grade the result
 # with a Claude judge. Baseline mode gives the solver no skill context and decides
-# suite placement; skill mode copies skills/java-optionals into the work directory.
+# suite placement; skill mode copies skills/java-optionals and rules/ into the work
+# directory.
 # Run with -h for usage; docs/agents/local-screening.md has the full method.
 #
 # Needs: a DeepSeek API key file at $DEEPSEEK_API_KEY_FILE (default
@@ -77,6 +78,11 @@ solve_one() {
   if [ "$mode" = skill ]; then
     mkdir -p "$work/.claude/skills"
     cp -a "$repo/skills/java-optionals" "$work/.claude/skills/"
+    # Tessl installs rules/ into the agent's standing instructions, which Claude Code
+    # reads from CLAUDE.md in the work directory. The judge skips that file.
+    if compgen -G "$repo/rules/*.md" > /dev/null; then
+      cat "$repo"/rules/*.md > "$work/CLAUDE.md" || return 1
+    fi
     prompt="Use the java-optionals skill available in this project for this task.
 
 $prompt"

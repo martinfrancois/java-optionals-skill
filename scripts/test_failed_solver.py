@@ -97,6 +97,33 @@ exit 1
         self.assertNotEqual(retry.returncode, 0)
         self.assertEqual(self.invoke("bash", "scripts/local_screen.sh", "--summary").stdout, "")
 
+    def test_only_skill_mode_gets_the_rule_and_the_judge_never_grades_it(self):
+        rules = self.root / "rules"
+        rules.mkdir()
+        (rules / "java-optionals.md").write_text("Return Optional for a lookup.\n")
+        (self.root / "claude").write_text("""#!/bin/bash
+if [[ "$*" == *"--model deepseek-flash "* ]]; then
+    echo "class Solution {}" > Solution.java
+    echo '{"type":"result","subtype":"success","result":"done"}'
+    exit 0
+fi
+cat > "$LOCAL_SCREEN_OUT/judge-prompt-$$"
+echo "$JUDGE_REPLY"
+""")
+        self.env["JUDGE_REPLY"] = json.dumps({"result": json.dumps(self.items)})
+        for mode in ("skill", "baseline"):
+            result = subprocess.run(["bash", "scripts/local_screen.sh", "-n", "1", "-m", mode, "case"],
+                                    env=self.env, cwd=self.root, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / "skill/case/run-1/work/CLAUDE.md").read_text(),
+                         "Return Optional for a lookup.\n")
+        self.assertFalse((self.root / "baseline/case/run-1/work/CLAUDE.md").exists())
+        prompts = [path.read_text() for path in self.root.glob("judge-prompt-*")]
+        self.assertEqual(len(prompts), 2)
+        for prompt in prompts:
+            self.assertIn("Solution.java", prompt)
+            self.assertNotIn("Return Optional for a lookup.", prompt)
+
     def test_legacy_summary_ignores_error_json_but_keeps_saved_work(self):
         for i, solver in enumerate([None, {}, {"subtype": "success"}, {"is_error": True}, {"subtype": "failed"}]):
             run = self.root / "baseline" / "case" / f"run-{i}"
