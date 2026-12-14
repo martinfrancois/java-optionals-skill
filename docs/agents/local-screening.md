@@ -171,10 +171,11 @@ hosted 79/80 result of 98%. The mean averages those integer scores.
 The summary groups by solver revision, judge and scorer version. Older
 assessments appear under `legacy`. Keep a fresh output directory for each
 change to the task or grading criteria. To grade saved work again, copy the
-run directory and pass the copy to the judge. The script saves the previous grade
-as `assessment.previous-<id>.json` before calling the judge. Only
-`assessment.json` counts in summaries, so a failed regrade cannot count
-the old score. The solver output stays intact. Failed attempts stay out of
+run directory and pass the copy to the judge. Right after the solver
+check, before it selects the judge or reads the key, the agent's files,
+the task or the criteria, the script saves the previous grade as
+`assessment.previous-<id>.json`. Only `assessment.json` counts in
+summaries, so a failed regrade cannot count the old score. The solver output stays intact. Failed attempts stay out of
 summaries, even if a grade exists. Older runs without `solver.exit`
 still support offline grading with an empty JSON object in `solver.json`.
 Summaries accept older exports containing just the assessment.
