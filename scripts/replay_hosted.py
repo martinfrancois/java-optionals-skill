@@ -22,6 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Optional
 
 # Importing a neighbouring script must not leave a bytecode cache in the checkout.
 sys.dont_write_bytecode = True
@@ -64,6 +65,15 @@ class Solution:
     def folder(self):
         """The folder of its staged runs, one level under the arm, as the screen summary reads them."""
         return f"{self.suite}.{self.scenario}" if self.shared else self.scenario
+
+
+@dataclass
+class Grade:
+    score: int
+    results: list
+    # Why the grade stays out of the summary, or None when it counts.
+    note: Optional[str]
+    status: str
 
 
 def positive(text):
@@ -324,10 +334,12 @@ def grade(solution, run_dir, judge):
     assessment = json.loads((run_dir / "assessment.json").read_text())
     reported, status = assessment.get("judgeReported"), assessment.get("judgeStatus")
     note = None
-    # "primary" means the requested judge answered and the CLI also reported a small helper call.
+    # "primary" is an estimate from usage totals. The requested model accounts for at least about
+    # 90% of the recorded usage, beside a small helper call. The replay counts it as the
+    # requested judge's.
     if reported != judge or status not in ("reported", "primary"):
         note = f"{run_dir.name} judge reported {reported} ({status}), requested {judge}"
-    return (assessment["score"], assessment["assessmentResults"], note), None
+    return Grade(assessment["score"], assessment["assessmentResults"], note, status), None
 
 
 def grade_all(solutions, judge, jobs):
@@ -353,7 +365,7 @@ def item_differences(solution):
     def by_name(items):
         return {item["name"]: (item["score"], item["max_score"]) for item in items}
     hosted = by_name(solution.hosted_items)
-    local = [by_name(results) for _, results, _ in solution.grades]
+    local = [by_name(grade.results) for grade in solution.grades]
     names = list(hosted) + [name for grades in local for name in grades if name not in hosted]
     differences = []
     for name in dict.fromkeys(names):
@@ -367,23 +379,25 @@ def item_differences(solution):
 
 
 def solution_line(solution):
-    local = "/".join(str(score) for score, _, _ in solution.grades) or "none"
+    local = "/".join(str(grade.score) for grade in solution.grades) or "none"
     parts = [f"{solution.label} {solution.arm} {solution.solution_id}: hosted {solution.hosted}, local {local}"]
     parts += item_differences(solution) if solution.grades else []
-    parts += [note for _, _, note in solution.grades if note]
+    parts += [grade.note for grade in solution.grades if grade.note]
     parts += solution.failures
     return " | ".join(parts)
 
 
-def matched_scores(solution):
+def matched_grades(solution):
     # A grade the requested judge did not verifiably give stays on its solution line but out of the summary.
-    return [score for score, _, note in solution.grades if note is None]
+    return [grade for grade in solution.grades if grade.note is None]
 
 
 def summary_line(scenario, arm, solutions, repeats):
-    matched = [(solution, matched_scores(solution)) for solution in solutions]
-    graded = [(solution.hosted, scores) for solution, scores in matched if scores]
-    left_out = sum(len(solution.grades) - len(scores) for solution, scores in matched)
+    matched = [(solution, matched_grades(solution)) for solution in solutions]
+    graded = [(solution.hosted, [grade.score for grade in grades]) for solution, grades in matched if grades]
+    left_out = sum(len(solution.grades) - len(grades) for solution, grades in matched)
+    # "primary" grades count on an estimate from usage totals, so their number stays visible.
+    helped = sum(grade.status == "primary" for _, grades in matched for grade in grades)
     if graded:
         # Every successful repeat counts as one local grade against the hosted one.
         gaps = [abs(hosted - score) for hosted, scores in graded for score in scores]
@@ -392,6 +406,8 @@ def summary_line(scenario, arm, solutions, repeats):
                 f" local 100 in {sum(all(score == 100 for score in scores) for _, scores in graded)}")
         if repeats > 1:
             line += f", largest repeat spread {max(max(scores) - min(scores) for _, scores in graded)}"
+        if helped:
+            line += f", {helped} of the counted grades with a small helper call beside the judge"
     else:
         line = f"{scenario} {arm}: no solution graded"
     if left_out:

@@ -44,8 +44,8 @@ observed in recent hosted runs. An explicit model argument when regrading
 takes precedence over both settings.
 
 Check the reported model in the summary. An alias, an unknown model or
-a secondary call makes exact attribution harder. The scripts separate
-those records. Even the same judge can give different marks. The local
+a secondary call makes exact attribution harder. The screen summary
+separates those records. Even the same judge can give different marks. The local
 solver runs in restricted mode and receives the installed skill directly.
 Tessl supplies its own harness, activation instructions and grading prompt.
 
@@ -90,7 +90,10 @@ the folder name. Without
 `--judge` the script uses the judge recorded for the solutions it
 replays and ignores `LOCAL_SCREEN_JUDGE`. A grade that the requested
 judge did not verifiably give is flagged on its line and left out of
-the summary.
+the summary. A `primary` status is an estimate from usage totals. The
+requested model accounts for at least about 90% of the usage, beside a
+small helper call. The replay counts those grades with the `reported`
+ones and says how many it counted.
 The script replays only completed runs. `--repeats` grades each
 solution several times and reports the largest spread. Output goes to
 a new directory under the system temp dir unless `--out` names another
