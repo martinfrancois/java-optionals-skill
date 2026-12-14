@@ -1,5 +1,6 @@
 {
   "metadata": {
+    "standalone_java17": "CommandSanitizer.java",
     "invocation": "natural",
     "task_type": "implementation"
   },

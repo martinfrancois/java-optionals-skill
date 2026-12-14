@@ -17,6 +17,8 @@ message.
 import json
 import math
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,6 +29,7 @@ from uuid import uuid4
 
 # Bump this when changing the grading instructions or scoring rules.
 SCORER_VERSION = "1"
+MAX_FILE_BYTES = 60000
 
 
 def validate_grades(results, expected=None):
@@ -61,6 +64,18 @@ def totals(results):
     maximum = sum(Decimal(str(item["max_score"])) for item in results)
     # Tessl truncates the float product, so 58/100 is 57.
     return earned, maximum, int(float(earned) / float(maximum) * 100)
+
+
+def visible_file(path, work):
+    # CLAUDE.md is the harness's copy of the rules bundle, not the agent's work.
+    # A symlink could point at a file outside the work directory, so none is read.
+    relative = path.relative_to(work)
+    return (not path.is_symlink() and path.is_file() and path.suffix != ".class"
+            and not {".claude", ".git"} & set(relative.parts) and relative != Path("CLAUDE.md"))
+
+
+def graded_file(path, work):
+    return visible_file(path, work) and path.stat().st_size <= MAX_FILE_BYTES
 
 
 def summarize(out):
@@ -101,11 +116,7 @@ key_file = Path(os.environ.get("DEEPSEEK_API_KEY_FILE", Path.home() / "deepseek-
 secret = key_file.read_text().strip() if key_file.is_file() else ""
 files = []
 for path in sorted(work.rglob("*")):
-    # CLAUDE.md is the harness's copy of the rules bundle, not the agent's work.
-    # A symlink could point at a file outside the work directory, so none is read.
-    if path.is_symlink() or not path.is_file() or path.suffix == ".class" or {".claude", ".git"} & set(path.parts) or path == work / "CLAUDE.md":
-        continue
-    if path.stat().st_size > 60000:
+    if not graded_file(path, work):
         continue
     text = path.read_text(errors="replace").replace("\x00", "")
     if secret:
@@ -183,6 +194,39 @@ def ask_judge() -> list:
     return [{key: grade[key] for key in ("name", "max_score", "score", "reasoning")} for grade in results]
 
 
+def check_standalone_source():
+    sidecar = scenario_dir / "criteria-meta.json"
+    if not sidecar.exists():
+        return False
+    name = json.loads(sidecar.read_text())["metadata"].get("standalone_java17")
+    if name is None:
+        return False
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*\.java", name):
+        sys.exit("Invalid standalone_java17 filename in criteria-meta.json")
+    # Count copies before the size limit: an oversized duplicate still makes the name ambiguous.
+    sources = [p for p in work.rglob(name) if visible_file(p, work)]
+    if len(sources) != 1 or not graded_file(sources[0], work):
+        sys.exit(f"Expected one standalone {name} of at most {MAX_FILE_BYTES} bytes. No grade recorded.")
+    compiler = shutil.which("javac")
+    if not compiler:
+        sys.exit("Local compilation needs javac supporting --release 17. No grade recorded.")
+    # Copy only the named source. Never run the submission or its build scripts.
+    with tempfile.TemporaryDirectory() as directory:
+        Path(directory, name).write_bytes(sources[0].read_bytes())
+        try:
+            result = subprocess.run(
+                [compiler, "-J-Xmx256m", "--release", "17", "-proc:none", "-encoding", "UTF-8", name],
+                cwd=directory, env={"PATH": os.environ["PATH"]}, timeout=30,
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            sys.exit("Local compiler unavailable or timed out. No grade recorded.")
+        if result.returncode:
+            sys.exit(f"javac --release 17 -proc:none failed on {name}. No grade recorded.")
+    return True
+
+
+compiled = check_standalone_source()
 for attempt in range(2):
     try:
         results = ask_judge()
@@ -194,7 +238,7 @@ for attempt in range(2):
 assessment = {
     "variant": variant,
     "judge": judge_model,
-    "scorerVersion": SCORER_VERSION + ("+message" if include_message else ""),
+    "scorerVersion": SCORER_VERSION + ("+javac17" if compiled else "") + ("+message" if include_message else ""),
     "assessmentResults": results,
 }
 model_file = run_dir / "solver-model.json"

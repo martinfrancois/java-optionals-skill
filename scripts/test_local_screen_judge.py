@@ -49,6 +49,53 @@ class LocalJudgeTest(unittest.TestCase):
             env={**os.environ, "LOCAL_SCREEN_OUT": str(self.root)}, text=True,
         )
 
+    def test_compile_failure_retires_a_stale_grade_before_any_judge_call(self):
+        (self.root / "criteria-meta.json").write_text(json.dumps({"metadata": {"standalone_java17": "Sample.java"}}))
+        self.assessment.write_text("{}")
+        source = self.run_dir / "work/src/Sample.java"
+        source.parent.mkdir()
+        source.write_text("class Sample { void f() { int i = 0; Runnable r = () -> use(i); i++; } void use(int i) {} }")
+        real_run = subprocess.run
+
+        def compile_only(command, **kwargs):
+            self.assertEqual(Path(command[0]).name, "javac")
+            return real_run(command, **kwargs)
+
+        with patch.object(sys, "argv", ["scripts/local_screen_judge.py", str(self.root), str(self.run_dir)]), \
+                patch("subprocess.run", side_effect=compile_only):
+            with self.assertRaisesRegex(SystemExit, "javac --release 17 -proc:none failed"):
+                runpy.run_path(sys.argv[0])
+        self.assertFalse(self.assessment.exists())
+        self.assertFalse(list(self.run_dir.rglob("*.class")))
+
+    def test_an_oversized_duplicate_still_makes_the_source_ambiguous(self):
+        (self.root / "criteria-meta.json").write_text(json.dumps({"metadata": {"standalone_java17": "Sample.java"}}))
+        (self.run_dir / "work/Sample.java").write_text("class Sample {}")
+        oversized = self.run_dir / "work/copy/Sample.java"
+        oversized.parent.mkdir()
+        oversized.write_text("class Sample {}" + " " * 60000)
+        with patch.object(sys, "argv", ["scripts/local_screen_judge.py", str(self.root), str(self.run_dir)]), \
+                patch("subprocess.run") as run:
+            with self.assertRaisesRegex(SystemExit, "Expected one standalone Sample.java"):
+                runpy.run_path(sys.argv[0])
+        run.assert_not_called()
+
+    def test_compilation_checks_only_the_named_file_and_never_runs_it(self):
+        (self.root / "criteria-meta.json").write_text(json.dumps({"metadata": {"standalone_java17": "Sample.java"}}))
+        source = self.run_dir / "work/Sample.java"
+        source.write_text("class Sample { public static void main(String[] args) { throw new Error(); } }")
+        (source.parent / "BrokenTest.java").write_text("invalid")
+        real_run = subprocess.run
+        def compile_or_grade(command, **kwargs):
+            if command[0] == "claude":
+                return subprocess.CompletedProcess(command, 0, stdout=reply(GRADES))
+            return real_run(command, **kwargs)
+        with patch.object(sys, "argv", ["scripts/local_screen_judge.py", str(self.root), str(self.run_dir)]), \
+                patch("subprocess.run", side_effect=compile_or_grade):
+            runpy.run_path(sys.argv[0])
+        self.assertIn("+javac17", json.loads(self.assessment.read_text())["scorerVersion"])
+        self.assertFalse(list(self.run_dir.rglob("*.class")))
+
     def test_percentages_round_down_in_the_console_and_summary(self):
         for points, percent in [(79, 98), (78, 97), (38, 47), (35, 43), (80, 100)]:
             with self.subTest(points=points):
