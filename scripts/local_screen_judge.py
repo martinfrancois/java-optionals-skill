@@ -37,42 +37,56 @@ MAX_FILE_BYTES = 60000
 MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9.:_/@+-]*(?:\[1m\])?")
 
 
-def judges_by_solution(run_metadata):
-    # Tessl reports name the judge only in each solution's "score" task, as
-    # recipe-runner-<model>, under a run ID that contains the solution ID.
-    judges = defaultdict(set)
+def entries_by_solution(run_metadata):
+    # Each metadata entry names its solution in a run ID like .../solve/<solution>/...
+    entries = defaultdict(list)
     for entry in run_metadata:
         solution = re.search(r"/solve/([^/]+)/", entry["runId"])
-        for task in entry["metrics"]["tasks"]:
-            if solution and task.get("name") == "score" and task.get("model"):
-                judges[solution[1]].add(task["model"].removeprefix("recipe-runner-"))
-    return judges
+        if solution:
+            entries[solution[1]].append(entry)
+    return entries
+
+
+def recorded_judges(entries):
+    # Tessl reports name the judge only in each solution's "score" task, as recipe-runner-<model>.
+    return {task["model"].removeprefix("recipe-runner-") for entry in entries for task in entry["metrics"]["tasks"]
+            if task.get("name") == "score" and task.get("model")}
 
 
 def scored(row):
     return bool(row.get("assessmentResults")) or row.get("score") is not None
 
 
+def scored_judges(solution, entries):
+    """Yield the judges recorded for each scored row of one solution group."""
+    # A group's id is also one run's solution ID: the group row and that run are one solution,
+    # so they share their evidence. A group-level scorerModel covers every run.
+    shared = {(solution.get("assessmentMetadata") or {}).get("scorerModel")} - {None}
+    runs = list(enumerate(solution.get("runs") or []))
+    # Rows without an ID get a number, which no solution ID string can equal.
+    rows = [(solution.get("id") or -1, solution)] + [(run.get("solutionId") or index, run) for index, run in runs]
+    evidence = defaultdict(set)
+    for key, run in rows[1:]:
+        metadata = run.get("assessmentMetadata") or {}
+        evidence[key] |= {run.get("scorerModel"), metadata.get("scorerModel")} - {None}
+    # Only scored rows count: the judge of an unscored run graded nothing in the report. Its
+    # metadata is never read, since it may lack the score task altogether.
+    for key, row in rows:
+        if scored(row):
+            yield shared | evidence[key] | recorded_judges(entries.get(key, []))
+
+
 def hosted_judges(source):
     """Return the judge models that graded the scored solutions of a saved Tessl run."""
     try:
         attributes = json.loads(Path(source).read_text())["data"]["attributes"]
-        recorded = judges_by_solution(attributes.get("runMetadata") or [])
+        entries = entries_by_solution(attributes.get("runMetadata") or [])
         models, missing = set(), False
         for scenario in attributes["scenarios"]:
             for solution in scenario["solutions"]:
-                # A group-level scorerModel covers every run. A group's id is also one run's
-                # solution ID, so its score task covers that run alone.
-                shared = {(solution.get("assessmentMetadata") or {}).get("scorerModel")} - {None}
-                group = shared | recorded.get(solution.get("id"), set())
-                missing = missing or (not group and scored(solution))
-                models |= group
-                for run in solution.get("runs") or []:
-                    metadata = run.get("assessmentMetadata") or {}
-                    own = recorded.get(run.get("solutionId"), set())
-                    own |= {run.get("scorerModel"), metadata.get("scorerModel")} - {None}
-                    missing = missing or (not shared | own and scored(run))
-                    models |= own
+                for judges in scored_judges(solution, entries):
+                    missing = missing or not judges
+                    models |= judges
     except (OSError, ValueError, KeyError, AttributeError, TypeError) as error:
         raise ValueError(f"Cannot read the Tessl run: {error}") from error
     if missing:
