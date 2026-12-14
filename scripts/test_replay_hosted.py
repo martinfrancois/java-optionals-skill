@@ -306,6 +306,44 @@ class ReplayHostedTest(unittest.TestCase):
                       result.stdout.splitlines())
         self.assertFalse(self.prompts.exists())
 
+    def test_the_judge_comes_from_the_solutions_being_replayed(self):
+        data = json.loads(self.report.read_text())
+        for entry in data["data"]["attributes"]["runMetadata"]:
+            if "/b1/" in entry["runId"]:
+                entry["metrics"]["tasks"][0]["model"] = "recipe-runner-other-judge"
+        self.report.write_text(json.dumps(data))
+        for args, judge in ((["--scenario", "alpha"], "judge-model"),
+                            (["--scenario", "beta", "--arm", "skill"], "judge-model"),
+                            (["--scenario", "beta", "--arm", "baseline"], "other-judge")):
+            with self.subTest(args=args):
+                result = self.replay(*args, out=self.root / "-".join(args))
+                header = f"Run run-1: hosted judge {judge}, solver solver-model, local judge {judge}"
+                self.assertIn(header, result.stdout.splitlines(), result.stderr)
+
+    def test_an_input_report_inside_the_output_directory_is_left_alone(self):
+        self.out.mkdir()
+        saved = self.out / "replayed-report.json"
+        saved.write_bytes(self.report.read_bytes())
+        result = self.replay("--scenario", "alpha", "--arm", "skill", run=str(saved))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(saved.read_bytes(), self.report.read_bytes())
+
+    def test_a_skipped_run_with_a_malformed_id_does_not_block_the_judge(self):
+        malformed = {"solutionId": [], "status": "completed", "score": 50}
+        self.change_report(lambda scenarios: scenarios["alpha"]["solutions"][1]["runs"].append(malformed))
+        result = self.replay("--scenario", "alpha", "--arm", "skill")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Skipped alpha skill: invalid solution ID [].", result.stdout.splitlines())
+        self.assertIn("alpha skill a3: hosted 100, local 70 | Style 60 -> 30", result.stdout.splitlines())
+
+    def test_metadata_of_a_solution_not_replayed_is_not_read(self):
+        data = json.loads(self.report.read_text())
+        data["data"]["attributes"]["runMetadata"].append({"runId": "run-1/solve/other/7-1", "metrics": {}})
+        self.report.write_text(json.dumps(data))
+        result = self.replay("--scenario", "alpha", "--arm", "skill")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(result.stdout.splitlines()[0].endswith("local judge judge-model"), result.stdout)
+
     def test_refuses_an_output_directory_inside_the_checkout(self):
         result = self.replay(out=self.repo / "replay")
         self.assertNotEqual(result.returncode, 0)
