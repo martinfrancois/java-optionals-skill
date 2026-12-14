@@ -48,9 +48,8 @@ loop, an `orElse(null)` branch, or a generic unwrapping helper.
    One Optional, one terminal. Decide present or absent once, and give helpers the value, never
    the `Optional`: `attachment.map(Attachment::bytes).ifPresent(this::rejectOversize)`.
 
-2. Match the API to the operation: `map` for transforms, `flatMap` for Optional-returning calls,
-   `orElseGet` for non-trivial fallback work, and `orElseThrow` only when absence is an error. Keep
-   fallback computation inside the supplier; don't assign or return it before checking the Optional.
+2. Keep fallback work lazy: `orElseGet` with the computation inside the supplier, never assigned or
+   returned before the Optional is checked. Use `orElseThrow` only when absence is an error.
 
    ```java
    Quote quoteFor(Source source, Request request) {   // source may be null
