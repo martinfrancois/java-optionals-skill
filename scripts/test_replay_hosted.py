@@ -295,7 +295,8 @@ class ReplayHostedTest(unittest.TestCase):
         self.write_solution("a3", "with-a-helper-call")
         result = self.replay("--scenario", "alpha", "--arm", "skill")
         self.assertIn("alpha skill a3: hosted 100, local 100", result.stdout.splitlines())
-        self.assertIn("alpha skill: 1 graded, mean difference 0.0 points, hosted 100 in 1, local 100 in 1",
+        self.assertIn("alpha skill: 1 graded, mean difference 0.0 points, hosted 100 in 1, local 100 in 1,"
+                      " 1 of the counted grades with a small helper call beside the judge",
                       result.stdout.splitlines())
 
     def test_a_symlink_in_the_download_cache_is_not_followed(self):
