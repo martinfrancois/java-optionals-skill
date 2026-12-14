@@ -5,7 +5,7 @@
     {
       "name": "Creates requested service",
       "max_score": 6,
-      "description": "Creates WorkpadService.java with upsertWorkpad(Card, String), the requested records, and needed imports."
+      "description": "Creates WorkpadService.java with upsertWorkpad(Card, String), the requested records, and the imports the code needs. Deduct 2 for each of these that is missing: the file under that name; the upsertWorkpad(Card, String) method; one or more of the requested records; an import without which the file does not compile. Records nested in the class or beside it, an unused import, access modifiers and comments are not defects and cost nothing. The item never scores below 0."
     },
     {
       "name": "Uses Optional update/create boundary",

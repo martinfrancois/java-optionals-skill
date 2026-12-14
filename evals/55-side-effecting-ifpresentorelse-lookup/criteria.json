@@ -34,7 +34,7 @@
     },
     {
       "name": "Keeps the change focused",
-      "description": "Does not redesign diagnostics rendering, hashing, section names, or public records beyond the lookup branch.",
+      "description": "The change adds the lookup branch and leaves the rest of the renderer as given. Award full marks unless one of these defects is present: a changed header line or header order; a renamed or reordered Local Paths or Workflow Identifiers section; a changed parameter list or body of diagnosticsContext, section, line, appendPrivateContextLookup, appendLocalPaths or appendWorkflowIdentifiers; a changed DiagnosticsRequest, DiagnosticsContext or TokenHasher record. Deduct 2 for each defect present. Private helper methods that hold the two rendering branches, comments, Javadoc and an added test file are not defects and cost nothing. The item never scores below 0.",
       "max_score": 5
     }
   ]

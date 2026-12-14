@@ -14,7 +14,7 @@
     },
     {
       "name": "Uses Optional terminal at boundary",
-      "description": "Binds the selected workflow once with ifPresent, map, or an equivalent Optional terminal at the boundary instead of passing Optional<Path> to a helper that only inspects presence.",
+      "description": "The selected workflow is bound once with ifPresent, map or an equivalent Optional call, and the validation receives the bound Path. Award 0 when a method tests the Optional<Path> with isEmpty() or isPresent() and then reads it with get() or orElseThrow(), unwraps it with orElse(null) and a null check, or loops over it. Deduct 13 when the Optional<Path> is consumed in two or more separate Optional calls, such as one ifPresent for each check. Award full marks otherwise. A shared preflight helper that takes the request's Optional<Path> as a parameter is not a defect. A private helper that takes the Optional<Path> and consumes it with map or ifPresent is not a defect. Neither costs anything. The item never scores below 0.",
       "max_score": 26
     },
     {

@@ -10,12 +10,12 @@
     {
       "name": "Uses real collection stream",
       "max_score": 35,
-      "description": "Uses REDACTED_VALUE_OPTIONS.stream().filter(...) or an equivalent readable real collection lookup rather than treating the lookup as a single Optional workaround."
+      "description": "The lookup runs over REDACTED_VALUE_OPTIONS. A stream over the set with filter that ends in findAny() or findFirst() earns full marks, inline or in a private helper. The option name parsed from arg and tested with Set.contains also earns full marks. Deduct 12 when a hand-written for or while loop over the option set finds the option. Deduct 12 when a variable or helper holds null to signal no match. Deduct 12 when isPresent() or isEmpty() guards a get() or orElseThrow() read of the lookup result. Deduct 12 when the lookup result is turned into a list, a stream or a loop to read its value. Award 0 when no code searches the option set. Make no other deduction. Optional.ofNullable around arg before the stream, Javadoc, comments, access modifiers and an added test file are not defects and cost nothing. The item never scores below 0."
     },
     {
       "name": "Uses findAny",
       "max_score": 20,
-      "description": "Uses findAny() because any matching redacted option is equivalent."
+      "description": "The options are distinct, so at most one can match and any match is equivalent. With a stream over the option set, findAny() earns full marks and findFirst() earns 0. With the option name parsed from arg and tested with Set.contains and no stream, award full marks. With a hand-written loop over the option set, award 0."
     },
     {
       "name": "Preserves matching behavior",
@@ -25,12 +25,12 @@
     {
       "name": "No null workaround",
       "max_score": 25,
-      "description": "Does not use null sentinels, orElse(null), or local null-control-flow."
+      "description": "No match is signalled with Optional.empty() and never with null. Award 0 when the code uses orElse(null), or sets a variable, field or return value to null to signal no match. Deduct 12 when the code has neither of those but compares arg with null in an if or a ternary. Award full marks otherwise. Optional.ofNullable(arg) and Objects.requireNonNull(arg) are not defects and cost nothing. The item never scores below 0."
     },
     {
       "name": "Keeps the change focused",
       "max_score": 5,
-      "description": "Adds no public types, caches, overloads, or behavior beyond the requested matcher."
+      "description": "CommandOptionMatcher.java holds the option set and the one requested method. Award full marks unless one of these defects is present: a second type in production code; a cache or other mutable static state; an overload of redactedValueOption; case-insensitive matching; trimming of arg; a prefix match without '='. Deduct 2 for each defect present. The public modifier on the class or the method, a private constructor, a private helper method, named constants, Javadoc, comments, Optional.empty() for a null arg, an added test file and a build file are not defects and cost nothing. The item never scores below 0."
     }
   ]
 }

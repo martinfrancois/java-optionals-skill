@@ -34,7 +34,7 @@
     },
     {
       "name": "Keeps behavior focused",
-      "description": "Does not change enum values, method signatures, rejectNewBoardInProgress calls, or unrelated setup behavior.",
+      "description": "The cleanup leaves the enum, the method signatures and the rejectNewBoardInProgress call as given. Award full marks unless one of these defects is present: a changed, added or removed BoardSetupChoice value; a changed parameter list or return type of rejectDryRunNewBoardInProgress, choiceWithAudit or rejectNewBoardInProgress; a removed, repeated or reordered call to rejectNewBoardInProgress; a changed LocalSetupOptions or AuditLog interface. Deduct 2 for each defect present. Comments, Javadoc, an inlined or renamed local variable and an added test file are not defects and cost nothing. A private helper method costs nothing in this item. A solution that leaves the code unchanged earns full marks here. The item never scores below 0.",
       "max_score": 5
     }
   ]

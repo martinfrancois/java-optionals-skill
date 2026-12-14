@@ -35,7 +35,7 @@
     {
       "name": "Keeps the change focused",
       "max_score": 5,
-      "description": "Adds no public types, caches, overloads, or behavior beyond the requested lookup."
+      "description": "WorkflowPortLookup.java holds the requested method and the helpers it needs. Award full marks unless one of these defects is present: a second type in production code; a cache or other mutable field; an overload of workflowServerPortReservation; logging or printing; a port range check. Deduct 2 for each defect present. The public modifier, private helper methods, named constants, Javadoc, comments, a null check on the map or on a map value, an added test file and a script that runs it are not defects and cost nothing. The item never scores below 0."
     }
   ]
 }

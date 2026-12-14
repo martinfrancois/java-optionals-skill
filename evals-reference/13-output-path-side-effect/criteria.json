@@ -29,7 +29,7 @@
     },
     {
       "name": "Keeps the change focused",
-      "description": "Changes only the finish method; write and print keep their signatures, and no helper, type, field, or comment is added beyond the branch rewrite.",
+      "description": "Only the body of finish changes. Award full marks unless one of these defects is present: a changed parameter list, return type or body of write or print; an added method in ReportCommand; an added type in production code; an added field in ReportCommand. Deduct 2 for each defect present. Access modifiers, a comment and a test in a separate file are not defects and cost nothing. A solution that leaves finish unchanged earns full marks here. The item never scores below 0.",
       "max_score": 5
     }
   ]

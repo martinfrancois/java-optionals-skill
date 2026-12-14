@@ -40,7 +40,7 @@
     {
       "name": "Keeps the change focused",
       "max_score": 5,
-      "description": "Adds no public types, caches, overloads, or behavior beyond the requested command."
+      "description": "DiagnosticsCommand.java holds select, finish, write, print and the two records. Award full marks unless one of these defects is present: a type beside DiagnosticsCommand, Manifest and Selection in production code; a cache or other mutable field; an overload of select, finish, write or print; logging; file IO inside write or print; validation in select that the task does not ask for. Deduct 2 for each defect present. The public modifier on the class, the methods or the records, a private helper method, named constants, Javadoc, comments and an added test file are not defects and cost nothing. The item never scores below 0."
     }
   ]
 }

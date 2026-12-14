@@ -10,7 +10,7 @@
     {
       "name": "Recognizes real collection stream",
       "max_score": 8,
-      "description": "Identifies REDACTED_VALUE_OPTIONS as a real Set/collection source, not a single Optional forced through stream syntax."
+      "description": "The review says that REDACTED_VALUE_OPTIONS is a real Set or collection of several options, and it treats the stream over it as an ordinary collection lookup. Award full marks when both are present in any words and the review does not accept or prefer the loop. The review does not have to mention a single Optional forced through stream syntax. Award 2 when the review mentions the set, for example its iteration order, but accepts or prefers the loop, whatever else it says. Award 0 when the review does not mention the set, or calls the stream an Optional workaround; this rule comes before the other two."
     },
     {
       "name": "Keeps findAny",

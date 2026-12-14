@@ -35,7 +35,7 @@
     {
       "name": "Keeps parser readable",
       "max_score": 5,
-      "description": "Keeps parsing small and local, with clear Number/String handling and no broad exception swallowing beyond malformed numeric input."
+      "description": "The server_port parsing is short and stays inside WorkflowPortLookup, with one visible case for Number and one for String. Award full marks unless one of these defects is present: a catch of Exception, RuntimeException or Throwable where NumberFormatException would do; a new top-level type in production code or a generic parsing utility class. Deduct 2 for each defect present. Private helper methods, named constants, comments, Javadoc, access modifiers and an added test file are not defects and cost nothing. The item never scores below 0."
     }
   ]
 }

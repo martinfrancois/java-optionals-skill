@@ -20,7 +20,7 @@
     {
       "name": "Preserves behavior",
       "max_score": 4,
-      "description": "Preserves both the present displayName branch and the Anonymous fallback."
+      "description": "The code the review recommends keeps both branches. A present user yields its displayName, and an absent user yields Anonymous. Award full marks when both hold. Deduct 2 for each of the two branches that the recommended code changes or drops. A present user whose displayName is null is outside this item. user.map(User::displayName).orElse(\"Anonymous\") returns Anonymous for that user, and this costs nothing, whether or not the review mentions it. The item never scores below 0."
     }
   ]
 }

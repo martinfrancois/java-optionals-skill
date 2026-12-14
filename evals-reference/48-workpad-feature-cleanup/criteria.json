@@ -30,7 +30,7 @@
     {
       "name": "Keeps lookup readable and single-purpose",
       "max_score": 5,
-      "description": "Keeps the workpad lookup readable, avoids duplicate lookup work, and uses helper methods only where they clarify behavior."
+      "description": "The search for the workpad comment in card.comments() is written once and runs once for each upsertWorkpad call. Award full marks unless one of these defects is present: the search over card.comments() is written in two places; the search runs twice in one call; a generic helper takes an Optional only to unwrap it. Deduct 2 for each defect present. Private helper methods with domain names, named constants, comments, Javadoc, access modifiers and an added test file are not defects and cost nothing. The item never scores below 0."
     }
   ]
 }

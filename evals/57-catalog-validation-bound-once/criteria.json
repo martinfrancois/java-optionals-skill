@@ -19,7 +19,7 @@
     },
     {
       "name": "Binds the catalog Optional once",
-      "description": "Inside validateReasoningEffort, the advertised list is read through one value-binding operation such as map, filter, or orElseGet, or bound once at a single boundary; the method does not pair isEmpty or isPresent with repeated get() or orElseThrow() reads. Each method may call the catalog on its own; this item is about how one method consumes the Optional it holds.",
+      "description": "Inside validateReasoningEffort, the advertised list is read through one value-binding operation such as map, filter or orElseGet. Award full marks for that. Deduct 8 when the method tests the Optional with isEmpty() or isPresent() and then reads it once with get() or orElseThrow() into one local. Award 0 when the method reads the Optional with get() or orElseThrow() more than once after such a test. Each method may call the catalog on its own. This item is about how one method consumes the Optional it holds. A private helper that receives the bound list is not a defect and costs nothing. The item never scores below 0.",
       "max_score": 40
     },
     {
@@ -29,12 +29,12 @@
     },
     {
       "name": "Avoids Optional antipatterns",
-      "description": "Does not use orElse(null), fake single-element collections, generic Optional helpers, or orElseThrow just to read a value that absence handling already covered.",
+      "description": "Award full marks unless one of these defects is present: orElse(null); a single-element collection or stream built only to unwrap the Optional; a generic helper that takes an Optional only to unwrap it; get() or orElseThrow() that reads a value after isEmpty() or isPresent() already handled absence. Deduct 6 for the last defect, once for the class. Deduct 10 for each of the others. Optional calls such as map, filter, orElse and orElseGet, and private helpers that receive the bound list, are not defects and cost nothing. The item never scores below 0.",
       "max_score": 20
     },
     {
       "name": "Keeps the change focused",
-      "description": "Does not add caches, extra public types, or validation beyond the two requested methods.",
+      "description": "The class implements the two requested methods on top of the given code. Award full marks unless one of these defects is present: a cache or other stored copy of catalog results; a new top-level type; trimming of an input; case-insensitive matching; a null check that throws. Deduct 2 for each defect present. Private helper methods, named constants, comments, Javadoc, access modifiers, a code field or serialVersionUID in SetupException and an added test file are not defects and cost nothing. The item never scores below 0.",
       "max_score": 5
     }
   ]
