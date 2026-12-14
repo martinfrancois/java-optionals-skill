@@ -70,8 +70,8 @@ python3 scripts/replay_hosted.py "$run_id" --scenario 33-implement-command-sanit
 ```
 
 The first argument is a run ID or a saved `tessl eval view --json`
-report. Without `--judge` the script uses the judge the run recorded and
-ignores `LOCAL_SCREEN_JUDGE`. A grade that the requested judge did not
+report. Without `--judge` the script uses the judge recorded for the
+solutions it replays and ignores `LOCAL_SCREEN_JUDGE`. A grade that the requested judge did not
 verifiably give is flagged on its line and left out of the summary.
 The script replays only completed runs. `--repeats` grades each
 solution several times and reports the largest spread. Output goes to

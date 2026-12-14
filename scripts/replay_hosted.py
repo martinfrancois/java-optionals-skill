@@ -43,6 +43,9 @@ class Solution:
     solution_id: str
     hosted: int
     hosted_items: list
+    # The hosted group and run this solution comes from: the evidence for its judge.
+    group: dict = field(repr=False)
+    run: dict = field(repr=False)
     run_dirs: list = field(default_factory=list)
     grades: list = field(default_factory=list)
     failures: list = field(default_factory=list)
@@ -93,6 +96,34 @@ def last_line(text):
 
 def call_judge_script(*args, env=None):
     return subprocess.run([sys.executable, str(JUDGE), *map(str, args)], capture_output=True, text=True, env=env)
+
+
+def metadata_solution(entry):
+    # Tessl names the solution in each run ID as .../solve/<solution>/..., as local_screen_judge.py reads it.
+    run_id = entry.get("runId") if isinstance(entry, dict) else None
+    match = re.search(r"/solve/([^/]+)/", run_id) if isinstance(run_id, str) else None
+    return match[1] if match else None
+
+
+def judge_evidence(report, solutions):
+    """Return the hosted records of the replayed solutions alone, shaped like a report."""
+    # Skipped scenarios, arms and runs may name another judge, none, or malformed data. Only the
+    # accepted runs, their groups' id and scorerModel, and their own metadata decide the judge.
+    chosen = {solution.solution_id for solution in solutions}
+    groups = [{"id": solution.group.get("id"), "assessmentMetadata": solution.group.get("assessmentMetadata"),
+               "runs": [solution.run]} for solution in solutions]
+    metadata = [entry for entry in report["attributes"].get("runMetadata") or [] if metadata_solution(entry) in chosen]
+    return {"data": {"attributes": {"scenarios": [{"solutions": groups}], "runMetadata": metadata}}}
+
+
+def select_judge(report, solutions, override):
+    """Return the local judge and the hosted judges of the replayed solutions."""
+    # The judge script reads a report file. A private directory keeps it away from --out, where it
+    # could replace the input report or meet another replay's file.
+    with tempfile.TemporaryDirectory(prefix="replay-judge-") as private:
+        evidence = Path(private) / "report.json"
+        evidence.write_text(json.dumps(judge_evidence(report, solutions)))
+        return local_judge(evidence, override), hosted_judges(evidence)
 
 
 def local_judge(report_path, override):
@@ -151,14 +182,14 @@ def select_solutions(report, names, arm):
         for group in scenario["solutions"]:
             group_arm = "baseline" if group["variant"] in BASELINE_VARIANTS else "skill"
             if arm in ("all", group_arm):
-                solutions.extend(replayable(name, scenario_dir, group_arm, group.get("runs") or []))
+                solutions.extend(replayable(name, scenario_dir, group_arm, group))
     for name in sorted(set(names) - seen):
         print(f"Skipped {name}: not in the run.")
     return solutions
 
 
-def replayable(name, scenario_dir, arm, runs):
-    for run in runs:
+def replayable(name, scenario_dir, arm, group):
+    for run in group.get("runs") or []:
         solution_id = run.get("solutionId")
         if run.get("score") is None:
             continue
@@ -167,7 +198,8 @@ def replayable(name, scenario_dir, arm, runs):
         elif not isinstance(solution_id, str) or not SOLUTION_ID.fullmatch(solution_id):
             print(f"Skipped {name} {arm}: invalid solution ID {solution_id!r}.")
         else:
-            yield Solution(name, scenario_dir, arm, solution_id, run["score"], run.get("assessmentResults") or [])
+            yield Solution(name, scenario_dir, arm, solution_id, run["score"], run.get("assessmentResults") or [],
+                           group, run)
 
 
 def download(run_id, solution_id, root):
@@ -308,14 +340,13 @@ def main():
     print(f"Output directory: {out}", file=sys.stderr)
     report_path = load_report(args.run, out)
     report = json.loads(report_path.read_text())["data"]
-    judge = local_judge(report_path, args.judge)
-    print(f"Run {report['id']}: hosted judge {hosted_judges(report_path)},"
-          f" solver {report['attributes'].get('model', 'unknown')}, local judge {judge}", flush=True)
     solutions = select_solutions(report, args.scenario, args.arm)
     if not solutions:
         print("No scored solution to grade.")
         return 1
-    sys.stdout.flush()
+    judge, hosted = select_judge(report, solutions, args.judge)
+    print(f"Run {report['id']}: hosted judge {hosted},"
+          f" solver {report['attributes'].get('model', 'unknown')}, local judge {judge}", flush=True)
     prepare(solutions, report["id"], out, args.repeats)
     grade_all(solutions, judge, args.jobs)
     print()
