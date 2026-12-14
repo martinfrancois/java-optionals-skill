@@ -46,6 +46,7 @@ Checks most contributors can run:
 
 - [ ] `python3 scripts/validate_skill.py skills/java-optionals`
 - [ ] `python3 scripts/validate_eval_criteria.py evals evals-reference evals-regression`
+- [ ] `python3 -m unittest discover -s scripts -p 'test_*.py'`
 - [ ] `python3 -m py_compile scripts/*.py`
 - [ ] `bash -n scripts/*.sh`
 - [ ] `tessl plugin lint .`
