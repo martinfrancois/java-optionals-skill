@@ -85,9 +85,17 @@ What one run does:
    --permission-prompts none`: it has no Bash or web tool, its file tools cannot leave the work
    directory, and anything that would ask for permission is denied. A scenario prompt from an
    untrusted contribution therefore cannot read the key file or any other host file through the
-   agent; the key reaches only the DeepSeek API call. The agent cannot compile either, which
-   matches Tessl's judge grading the files as written.
-3. Calls `scripts/local_screen_judge.py`, which sends the task, the checklist from `criteria.json`,
+   agent; the key reaches only the DeepSeek API call. The agent itself cannot compile code.
+3. For tasks that request one complete Java 17 source file, set
+   `metadata.standalone_java17` in `criteria-meta.json` to the requested
+   filename. Scenarios 33 and 50 use this local check. The judge script
+   copies just that file into an empty directory and runs
+   `javac --release 17 -proc:none` with a 30-second timeout. Install a
+   compatible JDK on the host. Missing, ambiguous or oversized source
+   files and compiler failures stop grading. The script never runs the
+   generated class. Successful checks add `+javac17` to the scorer version.
+   Leave this field out for snippets and projects with dependencies.
+4. Calls `scripts/local_screen_judge.py`, which sends the task, the checklist from `criteria.json`,
    the files the agent wrote (skipping symlinks, `.class` files, `.git/`, `.claude/`, and files over
    60,000 bytes, with the API key redacted if the agent copied it anywhere) to the judge. The judge
    runs from an empty directory with `--setting-sources local` and auto-memory off, so your own
