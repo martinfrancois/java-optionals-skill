@@ -112,7 +112,7 @@ class LocalJudgeTest(unittest.TestCase):
         for scored in (
             {"assessmentResults": GRADES}, {"score": 0}, {"runs": [{"score": 0}]},
             {"score": 0, "scorerModel": "claude-sonnet-5-5"},
-            {"runs": [{"score": 0, "assessmentMetadata": {"scorerModel": "claude-sonnet-5-5"}}]},
+            {"runs": [{"score": 0, "assessmentMetadata": {"scorerModel": "claude-sonnet-5-5"}}, {"score": 0}]},
         ):
             with self.subTest(scored=scored):
                 source = Path(self.saved_run("claude-sonnet-5-5"))
@@ -147,6 +147,55 @@ class LocalJudgeTest(unittest.TestCase):
                     with patch.dict(os.environ, {"LOCAL_SCREEN_JUDGE": "chosen"}):
                         self.grade(reply(GRADES))
                     self.assertEqual(json.loads(self.assessment.read_text())["judge"], "chosen")
+
+    def test_run_metadata_names_the_judge_as_in_real_tessl_reports(self):
+        def task(solution, name, model):
+            return {"runId": f"run/solve/{solution}/7-1", "metrics": {"tasks": [{"name": name, "model": model}]}}
+        runs = [{"solutionId": "one", "score": 98}, {"solutionId": "two", "score": None}]
+        attributes = {
+            "scenarios": [{"solutions": [{"id": "one", "assessmentResults": GRADES, "runs": runs}]}],
+            "runMetadata": [task("one", "solve", "recipe-runner-solver"),
+                            task("one", "score", "recipe-runner-claude-sonnet-5-5")],
+        }
+        source = self.root / "run.json"
+
+        def save():
+            source.write_text(json.dumps({"data": {"attributes": attributes}}))
+            return subprocess.run(["python3", "scripts/local_screen_judge.py", "--hosted-judges", str(source)],
+                                  capture_output=True, text=True)
+
+        self.assertEqual(save().stdout, "claude-sonnet-5-5\n")
+        with patch.dict(os.environ, {"LOCAL_SCREEN_TESSL_RUN": str(source)}):
+            self.grade(reply(GRADES))
+            self.assertEqual(json.loads(self.assessment.read_text())["judge"], "claude-sonnet-5-5")
+            runs[1]["score"] = 50
+            attributes["runMetadata"].append(task("two", "score", "recipe-runner-other"))
+            self.assertEqual(save().stdout, "claude-sonnet-5-5,other\n")
+            with self.assertRaisesRegex(SystemExit, "Expected one judge model"):
+                self.grade()
+            attributes["scenarios"][0]["solutions"][0]["id"] = "unknown"
+            attributes["runMetadata"].pop()
+            result = save()
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("no recorded judge", result.stderr)
+            with self.assertRaisesRegex(SystemExit, "LOCAL_SCREEN_JUDGE"):
+                self.grade()
+            self.judge.assert_not_called()
+
+    def test_each_scored_run_needs_its_own_judge_record(self):
+        # Tessl gives a group the solution ID of one of its runs, here the last.
+        def task(solution):
+            return {"runId": f"run/solve/{solution}/7-1",
+                    "metrics": {"tasks": [{"name": "score", "model": "recipe-runner-judge"}]}}
+        runs = [{"solutionId": solution, "score": 90} for solution in ("one", "two", "three")]
+        attributes = {"scenarios": [{"solutions": [{"id": "three", "assessmentResults": GRADES, "runs": runs}]}],
+                      "runMetadata": [task("one"), task("three")]}
+        source = self.root / "run.json"
+        source.write_text(json.dumps({"data": {"attributes": attributes}}))
+        result = subprocess.run(["python3", "scripts/local_screen_judge.py", "--hosted-judges", str(source)],
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("no recorded judge", result.stderr)
 
     def test_usage_evidence_stays_separate_in_summaries(self):
         model = "claude-sonnet-5-5"
