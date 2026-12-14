@@ -19,20 +19,36 @@ release decisions. If either revision is unknown, use hosted runs when available
 The summary groups each revision pair separately and labels older results
 without model information as unverified.
 
-The harness differs from Tessl in three ways. The agent runs in Claude Code in restricted mode
-(no Bash, no web, file tools confined to the work directory, edits accepted, 40 turns); Tessl runs
-its own harness. The grader is Claude
-Haiku with the scenario's `criteria.json` in the prompt; Tessl grades with its own judge. The
-skill mode copies the skill into `.claude/skills/` and tells the agent to use it; Tessl's
-with-context arm installs the plugin. Expect a few points of drift per scenario on Tessl, in both
-directions.
+## Match the judge
+
+The solver writes the submission. A separate judge grades it. To reuse
+the judge from a previous hosted run, save its JSON outside the checkout
+and set `LOCAL_SCREEN_TESSL_RUN` to the absolute path.
+
+```bash
+tessl eval view "$run_id" --json > "$report_path"
+export LOCAL_SCREEN_TESSL_RUN="$report_path"
+python3 scripts/local_screen_judge.py --judge-model
+```
+
+The last command checks the selection without making a model call.
+The script reads `assessmentMetadata.scorerModel` and stops if it cannot
+identify a single model or a scored solution lacks a judge ID. Set `LOCAL_SCREEN_JUDGE` to override that selection.
+Without either setting the default is `claude-sonnet-5-5`, the judge
+observed in recent hosted runs. An explicit model argument when regrading
+takes precedence over both settings.
+
+Check the reported model in the summary. An alias, an unknown model or
+a secondary call makes exact attribution harder. The scripts separate
+those records. Even the same judge can give different marks. The local
+solver runs in restricted mode and receives the installed skill directly.
+Tessl supplies its own harness, activation instructions and grading prompt.
 
 ## Setup
 
-1. Create an API key at <https://platform.deepseek.com/> and add credit. A run costs one to two
-   US cents; ten US dollars covered about seven hundred runs in October 2026. DeepSeek halves the
-   price in its off-peak window; the current window is on
-   <https://api-docs.deepseek.com/quick_start/pricing/>.
+1. Create an API key at <https://platform.deepseek.com/> and add credit. Check current
+   [DeepSeek pricing](https://api-docs.deepseek.com/quick_start/pricing/)
+   before a large batch. Judge usage is billed separately by your provider.
 2. Store the key alone, with no comment line and no trailing text, in `~/deepseek-api-key` and
    make it private:
 
@@ -46,8 +62,7 @@ directions.
    account that will pay for the judge calls. The judge reads no user settings, so a login that
    lives only in `~/.claude/settings.json` (an `apiKeyHelper`, or an `env` block with
    `ANTHROPIC_API_KEY` or a provider's variables) does not reach it; export those variables in
-   the shell instead. The judge defaults to Haiku; set `LOCAL_SCREEN_JUDGE` to pick another
-   model.
+   the shell instead. Check the judge selection before a batch.
 4. Leave `CLAUDECODE` and every other Claude Code variable alone. The scripts isolate the solver
    with its own `CLAUDE_CONFIG_DIR` under the output directory, so the DeepSeek key never touches
    the regular Claude login and the regular login never leaks into the solver.

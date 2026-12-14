@@ -69,7 +69,11 @@ class ScreenModelTest(unittest.TestCase):
                 "if Path('called').exists(): raise SystemExit('revision changed')\n"
                 "print('{\"status\":\"matched\"}')\n"
             )
-            (scripts / "local_screen_judge.py").write_text("from pathlib import Path\nPath('called').touch()\n")
+            (scripts / "local_screen_judge.py").write_text(
+                "import sys\nfrom pathlib import Path\n"
+                "if sys.argv[1] == '--judge-model': print('test-model')\n"
+                "else: assert sys.argv[3] == 'test-model'; Path('called').touch()\n"
+            )
             (root / "task.md").write_text("offline test")
             stub = root / "claude"
             stub.write_text("#!/bin/sh\necho '{}'\n")
