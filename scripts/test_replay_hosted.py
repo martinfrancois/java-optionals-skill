@@ -146,7 +146,8 @@ class ReplayHostedTest(unittest.TestCase):
         self.assertEqual(by_id.returncode, 0, by_id.stderr)
         self.assertEqual(by_id.stdout.splitlines()[0], header)
         self.assertIn('["eval", "view", "--json", "run-1"]', self.calls.read_text())
-        self.assertTrue((self.root / "fetched" / "report.json").is_file())
+        self.assertEqual(json.loads((self.root / "fetched" / "report-run-1.json").read_text()),
+                         json.loads(self.report.read_text()))
 
     def test_grades_solution_files_and_tests_but_not_harness_files(self):
         result = self.replay("--scenario", "alpha", "--arm", "baseline")
@@ -451,6 +452,25 @@ class ReplayHostedTest(unittest.TestCase):
         self.assertIn(f"{self.out / 'skill'} is a symlink", result.stderr)
         self.assertEqual(list(elsewhere.iterdir()), [])
         self.assertFalse(self.prompts.exists())
+
+    def test_a_fetched_report_is_saved_under_its_run_id(self):
+        self.out.mkdir()
+        other = self.out / "report-run-2.json"
+        other.write_text("another run")
+        result = self.replay("--scenario", "alpha", "--arm", "skill", run="run-1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(other.read_text(), "another run")
+        self.assertTrue((self.out / "report-run-1.json").is_file())
+
+    def test_a_symlinked_report_destination_is_refused(self):
+        outside = self.root / "outside-report.json"
+        outside.write_text("keep me")
+        self.out.mkdir()
+        (self.out / "report-run-1.json").symlink_to(outside)
+        result = self.replay("--scenario", "alpha", "--arm", "skill", run="run-1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"{self.out / 'report-run-1.json'} is a symlink", result.stderr)
+        self.assertEqual(outside.read_text(), "keep me")
 
     def test_refuses_an_output_directory_inside_the_checkout(self):
         result = self.replay(out=self.repo / "replay")
