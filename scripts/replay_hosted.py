@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -28,7 +29,8 @@ from classify_eval_result import BASELINE_VARIANTS  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 JUDGE = REPO / "scripts" / "local_screen_judge.py"
-SUITES = ("evals", "evals-reference", "evals-regression")
+MAIN_SUITE = "evals"
+SUITES = (MAIN_SUITE, "evals-reference", "evals-regression")
 # Tessl adds these to the top of every solution. The solver never wrote them.
 HARNESS = {".tessl", "AGENTS.md", "CLAUDE.md", "tessl.json"}
 # A solution ID becomes a directory name, so a report cannot point outside the download cache.
@@ -38,6 +40,7 @@ SOLUTION_ID = re.compile(r"[A-Za-z0-9-]+")
 @dataclass
 class Solution:
     scenario: str
+    suite: str
     scenario_dir: Path
     arm: str
     solution_id: str
@@ -46,9 +49,21 @@ class Solution:
     # The hosted group and run this solution comes from: the evidence for its judge.
     group: dict = field(repr=False)
     run: dict = field(repr=False)
+    # Two suites of this replay hold a folder with this scenario's name.
+    shared: bool = False
     run_dirs: list = field(default_factory=list)
     grades: list = field(default_factory=list)
     failures: list = field(default_factory=list)
+
+    @property
+    def label(self):
+        """The scenario name in the output, with the suite when two suites share it."""
+        return f"{self.suite}/{self.scenario}" if self.shared else self.scenario
+
+    @property
+    def folder(self):
+        """The folder of its staged runs, one level under the arm, as the screen summary reads them."""
+        return f"{self.suite}.{self.scenario}" if self.shared else self.scenario
 
 
 def positive(text):
@@ -140,12 +155,18 @@ def hosted_judges(report_path):
     return result.stdout.strip() if result.returncode == 0 and result.stdout.strip() else "unknown"
 
 
-def find_scenario(name):
-    for suite in SUITES:
-        candidate = REPO / suite / name
-        if (candidate / "criteria.json").is_file():
-            return candidate
-    return None
+def find_suite(path):
+    """Return the suite that holds the scenario of a hosted path, or None when no suite has it."""
+    *parents, name = path.split("/")
+    found = [suite for suite in SUITES if (REPO / suite / name / "criteria.json").is_file()]
+    # The suite runner stages every suite under evals/, so only the other suite names count.
+    named = parents[-1] if parents and parents[-1] != MAIN_SUITE else None
+    if named in found:
+        return named
+    if len(found) > 1:
+        both = " and ".join(f"{suite}/{name}" for suite in found)
+        sys.exit(f"The hosted path {path} fits {both}. Rename one of them, or leave {name} out with --scenario.")
+    return found[0] if found else None
 
 
 def criteria_changed(scenario_dir, rubric):
@@ -161,35 +182,59 @@ def task_changed(scenario_dir, task):
 
 
 def select_solutions(report, names, arm):
-    solutions = []
+    found = []
     seen = set()
     for scenario in report["attributes"]["scenarios"]:
         name = scenario["path"].rsplit("/", 1)[-1]
         seen.add(name)
         if names and name not in names:
             continue
-        scenario_dir = find_scenario(name)
-        if scenario_dir is None:
-            print(f"Skipped {name}: not found in {', '.join(suite + '/' for suite in SUITES)}.")
+        accepted = list(eligible_runs(name, scenario["solutions"], arm))
+        # Look for the folder only when there is something to grade, so an unrelated scenario that
+        # two suites share cannot stop the replay.
+        if not accepted:
             continue
-        if criteria_changed(scenario_dir, scenario.get("rubric")):
-            print(f"Warning: {name}: criteria.json differs from the rubric of the hosted run. The hosted grades"
-                  " used other criteria, so the differences below include the criteria change.")
-        # The judge grades against today's task.md, the version a criteria edit is checked with.
-        if task_changed(scenario_dir, scenario.get("task")):
-            print(f"Warning: {name}: task.md differs from the task of the hosted run. The solutions answered"
-                  " the hosted task, so the differences below include the task change.")
-        for group in scenario["solutions"]:
-            group_arm = "baseline" if group["variant"] in BASELINE_VARIANTS else "skill"
-            if arm in ("all", group_arm):
-                solutions.extend(replayable(name, scenario_dir, group_arm, group))
+        suite = find_suite(scenario["path"])
+        if suite is None:
+            print(f"Skipped {name}: not found in {', '.join(known + '/' for known in SUITES)}.")
+            continue
+        found.append((scenario, name, suite, accepted))
     for name in sorted(set(names) - seen):
         print(f"Skipped {name}: not in the run.")
+    suites = defaultdict(set)
+    for _, name, suite, _ in found:
+        suites[name].add(suite)
+    solutions = []
+    for scenario, name, suite, accepted in found:
+        batch = [Solution(name, suite, REPO / suite / name, group_arm, run["solutionId"], run["score"],
+                          run.get("assessmentResults") or [], group, run, len(suites[name]) > 1)
+                 for group, group_arm, run in accepted]
+        warn_about_changes(batch[0].label, batch[0].scenario_dir, scenario)
+        solutions += batch
     return solutions
 
 
-def replayable(name, scenario_dir, arm, group):
-    for run in group.get("runs") or []:
+def warn_about_changes(label, scenario_dir, scenario):
+    if criteria_changed(scenario_dir, scenario.get("rubric")):
+        print(f"Warning: {label}: criteria.json differs from the rubric of the hosted run. The hosted grades"
+              " used other criteria, so the differences below include the criteria change.")
+    # The judge grades against today's task.md, the version a criteria edit is checked with.
+    if task_changed(scenario_dir, scenario.get("task")):
+        print(f"Warning: {label}: task.md differs from the task of the hosted run. The solutions answered"
+              " the hosted task, so the differences below include the task change.")
+
+
+def eligible_runs(name, groups, arm):
+    """Yield each hosted group, its arm and every run in it that the replay can grade."""
+    for group in groups:
+        group_arm = "baseline" if group["variant"] in BASELINE_VARIANTS else "skill"
+        if arm in ("all", group_arm):
+            for run in replayable(name, group_arm, group.get("runs") or []):
+                yield group, group_arm, run
+
+
+def replayable(name, arm, runs):
+    for run in runs:
         solution_id = run.get("solutionId")
         if run.get("score") is None:
             continue
@@ -198,8 +243,7 @@ def replayable(name, scenario_dir, arm, group):
         elif not isinstance(solution_id, str) or not SOLUTION_ID.fullmatch(solution_id):
             print(f"Skipped {name} {arm}: invalid solution ID {solution_id!r}.")
         else:
-            yield Solution(name, scenario_dir, arm, solution_id, run["score"], run.get("assessmentResults") or [],
-                           group, run)
+            yield run
 
 
 def download(run_id, solution_id, root):
@@ -248,7 +292,7 @@ def prepare(solutions, run_id, out, repeats):
             solution.failures.append(str(error))
             continue
         for _ in range(repeats):
-            run_dir = next_run_dir(out / solution.arm / solution.scenario)
+            run_dir = next_run_dir(out / solution.arm / solution.folder)
             stage(source, run_dir)
             solution.run_dirs.append(run_dir)
 
@@ -304,7 +348,7 @@ def item_differences(solution):
 
 def solution_line(solution):
     local = "/".join(str(score) for score, _, _ in solution.grades) or "none"
-    parts = [f"{solution.scenario} {solution.arm} {solution.solution_id}: hosted {solution.hosted}, local {local}"]
+    parts = [f"{solution.label} {solution.arm} {solution.solution_id}: hosted {solution.hosted}, local {local}"]
     parts += item_differences(solution) if solution.grades else []
     parts += [note for _, _, note in solution.grades if note]
     parts += solution.failures
@@ -355,9 +399,9 @@ def main():
     print()
     groups = {}
     for solution in solutions:
-        groups.setdefault((solution.scenario, solution.arm), []).append(solution)
-    for (scenario, arm), members in groups.items():
-        print(summary_line(scenario, arm, members, args.repeats))
+        groups.setdefault((solution.suite, solution.scenario, solution.arm), []).append(solution)
+    for (_, _, arm), members in groups.items():
+        print(summary_line(members[0].label, arm, members, args.repeats))
     return 0 if any(solution.grades for solution in solutions) else 1
 
 

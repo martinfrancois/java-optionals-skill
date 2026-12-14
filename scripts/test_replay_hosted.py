@@ -344,6 +344,87 @@ class ReplayHostedTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(result.stdout.splitlines()[0].endswith("local judge judge-model"), result.stdout)
 
+    def add_scenario_copy(self, suite, name, text):
+        directory = self.repo / suite / name
+        directory.mkdir(parents=True)
+        (directory / "task.md").write_text(text)
+        (directory / "criteria.json").write_text(json.dumps({"checklist": CHECKLIST}))
+
+    def test_the_suite_in_the_hosted_path_picks_between_two_copies(self):
+        self.add_scenario_copy("evals-regression", "alpha", "regression-alpha-task\n")
+        self.change_report(lambda scenarios: scenarios["alpha"].update(path="evals-regression/alpha"))
+        result = self.replay("--scenario", "alpha", "--arm", "skill")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("regression-alpha-task", self.prompts.read_text())
+
+    def test_a_moved_scenario_is_found_in_its_new_suite(self):
+        self.change_report(lambda scenarios: scenarios["alpha"].update(path="evals-regression/alpha"))
+        result = self.replay("--scenario", "alpha", "--arm", "skill")
+        self.assertIn("alpha skill a3: hosted 100, local 70 | Style 60 -> 30", result.stdout.splitlines())
+
+    def test_two_copies_and_a_staged_path_stop_before_grading(self):
+        # The suite runner stages every suite under evals/, so that path names no suite.
+        self.add_scenario_copy("evals-regression", "alpha", task("alpha"))
+        result = self.replay("--scenario", "alpha")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("evals/alpha and evals-regression/alpha", result.stderr)
+        self.assertEqual(self.downloads(), [])
+        self.assertFalse(self.prompts.exists())
+
+    def test_an_ambiguous_scenario_with_nothing_to_grade_does_not_stop_the_replay(self):
+        # gamma has only a baseline run, so a skill replay never needs its folder.
+        for suite in ("evals", "evals-regression"):
+            self.add_scenario_copy(suite, "gamma", task("gamma"))
+        result = self.replay("--arm", "skill")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("alpha skill a3: hosted 100, local 70 | Style 60 -> 30", result.stdout.splitlines())
+
+    def screen_summary(self, arm):
+        command = [sys.executable, str(self.repo / "scripts" / "local_screen_judge.py"), "--summary", str(self.out / arm)]
+        return subprocess.run(command, env=self.env, capture_output=True, text=True, check=True).stdout
+
+    def test_the_screen_summary_reads_replayed_grades(self):
+        result = self.replay("--scenario", "alpha", "--arm", "skill")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        [line] = self.screen_summary("skill").splitlines()
+        self.assertTrue(line.startswith("alpha\t"), line)
+        self.assertIn("\truns=1\tmean=70\t", line)
+
+    def replay_beta_from_two_suites(self):
+        self.add_scenario_copy("evals-regression", "beta", "Write Main for beta. loses-style\n")
+        data = json.loads(self.report.read_text())
+        attributes = data["data"]["attributes"]
+        attributes["scenarios"][1]["path"] = "evals-reference/beta"
+        attributes["scenarios"].append({**scenario("beta", {"baseline": [hosted_run("r1", 100)]}),
+                                        "path": "evals-regression/beta"})
+        attributes["runMetadata"].append({"runId": "run-1/solve/r1/7-1",
+                                          "metrics": {"tasks": [{"name": "score", "model": "recipe-runner-judge-model"}]}})
+        self.report.write_text(json.dumps(data))
+        self.write_solution("r1", "")
+        return self.replay("--scenario", "beta", "--arm", "baseline")
+
+    def test_two_suites_with_one_folder_name_stay_apart(self):
+        result = self.replay_beta_from_two_suites()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = result.stdout.splitlines()
+        self.assertIn("evals-reference/beta baseline b1: hosted 100, local 100", lines)
+        self.assertIn("evals-regression/beta baseline r1: hosted 100, local 70 | Style 60 -> 30", lines)
+        self.assertIn("evals-reference/beta baseline: 1 graded, mean difference 0.0 points, hosted 100 in 1,"
+                      " local 100 in 1", lines)
+        self.assertIn("evals-regression/beta baseline: 1 graded, mean difference 30.0 points, hosted 100 in 1,"
+                      " local 100 in 0", lines)
+        # One folder level, so the screen summary finds both and keeps them apart.
+        summary = self.screen_summary("baseline").splitlines()
+        for suite, mean in (("evals-reference", 100), ("evals-regression", 70)):
+            self.assertTrue((self.out / "baseline" / f"{suite}.beta" / "run-1" / "assessment.json").is_file())
+            [line] = [line for line in summary if line.startswith(f"{suite}.beta\t")]
+            self.assertIn(f"\truns=1\tmean={mean}\t", line)
+
+    def test_warnings_name_the_suite_when_two_suites_share_a_folder(self):
+        lines = self.replay_beta_from_two_suites().stdout.splitlines()
+        self.assertIn("Warning: evals-regression/beta: task.md differs from the task of the hosted run. The solutions"
+                      " answered the hosted task, so the differences below include the task change.", lines)
+
     def test_refuses_an_output_directory_inside_the_checkout(self):
         result = self.replay(out=self.repo / "replay")
         self.assertNotEqual(result.returncode, 0)
