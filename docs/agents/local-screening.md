@@ -42,7 +42,7 @@ directions.
 
    Set `DEEPSEEK_API_KEY_FILE` to use another path. The scripts read the file at run time. Never
    paste the key into a shell profile, a commit, a transcript, or an issue.
-3. Make sure `claude`, `jq`, and `python3` are on `PATH`, and that `claude` is logged in with the
+3. Make sure `claude` and `python3` are on `PATH`, and that `claude` is logged in with the
    account that will pay for the judge calls. The judge reads no user settings, so a login that
    lives only in `~/.claude/settings.json` (an `apiKeyHelper`, or an `env` block with
    `ANTHROPIC_API_KEY` or a provider's variables) does not reach it; export those variables in
@@ -88,7 +88,7 @@ What one run does:
    agent; the key reaches only the DeepSeek API call. The agent cannot compile either, which
    matches Tessl's judge grading the files as written.
 3. Calls `scripts/local_screen_judge.py`, which sends the task, the checklist from `criteria.json`,
-   the files the agent wrote (skipping `.class` files, anything under `.claude/`, and files over
+   the files the agent wrote (skipping symlinks, `.class` files, `.git/`, `.claude/`, and files over
    60,000 bytes, with the API key redacted if the agent copied it anywhere) to the judge. The judge
    runs from an empty directory with `--setting-sources local` and auto-memory off, so your own
    `CLAUDE.md`, the project's, and your saved memories stay out of the grading, as they stay out of
@@ -99,9 +99,30 @@ What one run does:
    with an older run. The console shows the total and one `lost` line per item that lost points,
    with the judge's reason.
 
-Six parallel runs are fine on an ordinary developer machine; each solver run is one `claude`
-process waiting on the network. A full pass over fifty scenarios, two runs each, takes about
-twenty minutes and under two dollars.
+## Check the local score
+
+The judge must return one score and a reason per criterion in checklist order.
+The script verifies names and maximum points, rejects scores outside the
+allowed range and retries one malformed response. A second failure leaves
+the run ungraded. Each percentage drops the fractional part, as in the
+hosted 79/80 result of 98%. The mean averages those integer scores.
+
+The summary groups by solver revision, judge and scorer version. Older
+assessments appear under `legacy`. Keep a fresh output directory for each
+change to the task or grading criteria. To grade saved work again, copy the
+run directory and pass the copy to the judge. The script saves the previous grade
+as `assessment.previous-<id>.json` before calling the judge. Only
+`assessment.json` counts in summaries, so a failed regrade cannot count
+the old score. The solver output stays intact.
+
+```sh
+python3 scripts/local_screen_judge.py "$scenario" "$copied_run" "$judge" skill
+```
+
+A local 100 still needs a hosted check. The local judge and Tessl can
+disagree about the same implementation, even when both grade the same
+task and checklist. Use a small number of parallel runs and check memory
+and load before increasing it.
 
 ## Reading The Output
 
