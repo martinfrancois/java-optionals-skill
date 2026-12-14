@@ -6,7 +6,7 @@
 # Run with -h for usage; docs/agents/local-screening.md has the full method.
 #
 # Needs: a DeepSeek API key file at $DEEPSEEK_API_KEY_FILE (default
-# ~/deepseek-api-key), the tessl and claude CLIs, jq, python3. Output goes to
+# ~/deepseek-api-key), the tessl and claude CLIs, python3. Output goes to
 # $LOCAL_SCREEN_OUT (default .local-screen/, gitignored). One run costs one to
 # two US cents. An existing run directory is left alone; pick new run numbers
 # with -s to rerun. The judge uses the regular claude login; LOCAL_SCREEN_JUDGE
@@ -48,18 +48,7 @@ out="$out_root/$mode"
 mkdir -p "$out"
 
 if [ "$summary" = 1 ]; then
-  for d in "$out"/*/; do
-    [ -d "$d" ] || continue
-    name="$(basename "$d")"
-    jq -s -r --arg n "$name" '
-      group_by(.solverModel)[] |
-      (.[0].solverModel // {status:"unverified", deepseek:"?", tessl:"?"}) as $m |
-      map(.assessmentResults | (100 * (map(.score) | add) / (map(.max_score) | add)))
-      | select(length > 0)
-      | "\($n)\tlocal \($m.status)\t\($m.deepseek) vs \($m.tessl)\t\(length) runs\tmean=\((add / length) | round)\tmin=\(min | round)\tmax=\(max | round)"' \
-      "$d"/run-*/assessment.json 2>/dev/null || true
-  done
-  exit 0
+  exec python3 "$repo/scripts/local_screen_judge.py" --summary "$out"
 fi
 
 [ $# -gt 0 ] || { echo "no scenario directories given" >&2; exit 2; }

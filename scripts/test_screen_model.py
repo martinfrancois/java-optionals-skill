@@ -90,7 +90,7 @@ class ScreenModelTest(unittest.TestCase):
             for i, pair in enumerate([self.check(True), self.check(pricing=PRICING.replace(LOCAL, HOSTED)), None]):
                 path = Path(out, "baseline", "case", f"run-{i}")
                 path.mkdir(parents=True)
-                data = {"assessmentResults": [{"score": i, "max_score": 2}]}
+                data = {"assessmentResults": [{"name": "case", "score": i, "max_score": 2, "reasoning": "Example."}]}
                 if pair:
                     data["solverModel"] = pair
                 (path / "assessment.json").write_text(json.dumps(data))
@@ -98,7 +98,7 @@ class ScreenModelTest(unittest.TestCase):
                 ["bash", "scripts/local_screen.sh", "--summary"],
                 env={**os.environ, "LOCAL_SCREEN_OUT": out}, text=True,
             )
-            self.assertEqual(summary.count("1 runs"), 3)
+            self.assertEqual(summary.count("runs=1"), 3)
             for label in ("approximate", "matched", "unverified"):
                 self.assertIn("local " + label, summary)
 
