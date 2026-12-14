@@ -18,6 +18,8 @@ from typing import Any
 
 
 DEFAULT_MAIN_DELTA_FLOOR = 30.0
+# Tessl has named the arm without the skill both ways.
+BASELINE_VARIANTS = ("baseline", "without-context")
 
 
 def error(message: str) -> int:
@@ -194,7 +196,7 @@ def main() -> int:
 
     solutions = {solution.get("variant"): score(solution) for solution in scenario.get("solutions", [])}
     with_score = solutions.get("usage-spec") or solutions.get("with-context")
-    without_score = solutions.get("baseline") or solutions.get("without-context")
+    without_score = next((solutions[name] for name in BASELINE_VARIANTS if solutions.get(name)), None)
 
     title = scenario.get("shortDescription") or "(untitled scenario)"
     task_text = scenario.get("task") or ""

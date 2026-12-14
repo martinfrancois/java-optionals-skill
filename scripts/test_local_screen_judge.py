@@ -274,6 +274,7 @@ class LocalJudgeTest(unittest.TestCase):
             with self.subTest(points=points):
                 self.grade(reply([GRADES[0], {**GRADES[1], "score": points - 1}]))
                 self.assertIn(f"{points}/80 ({percent}%)", self.console.getvalue())
+                self.assertEqual(json.loads(self.assessment.read_text())["score"], percent)
                 summary = self.summary()
                 self.assertIn(f"mean={percent}\tmin={percent}\tmax={percent}", summary)
 

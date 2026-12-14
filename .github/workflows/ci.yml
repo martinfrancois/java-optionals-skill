@@ -39,6 +39,8 @@ jobs:
         run: python3 scripts/test_screen_model.py
       - name: Test local scoring
         run: python3 scripts/test_local_screen_judge.py
+      - name: Test hosted run replay
+        run: python3 scripts/test_replay_hosted.py
 
       - name: Compile validation scripts
         run: python3 -m py_compile scripts/*.py
