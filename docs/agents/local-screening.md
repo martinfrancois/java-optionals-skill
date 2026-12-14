@@ -97,9 +97,13 @@ ones and says how many it counted.
 The script replays only completed runs. `--repeats` grades each
 solution several times and reports the largest spread. Output goes to
 a new directory under the system temp dir unless `--out` names another
-one outside the checkout. A reused `--out` stops the replay when a
-directory it would write through, such as the `solutions` download
-cache or an arm folder, is a symlink.
+one outside the checkout. A run fetched by ID is saved there as
+`report-<run-id>.json`. A reused `--out` stops the replay when a file
+or directory it would write through, such as the saved report, the
+`solutions` download cache or an arm folder, is a symlink. Use an
+output directory for one replay at a time, and a separate one for each
+of two replays whose suites hold a folder with the same name, because a
+later replay adds its runs to the folder the earlier one staged.
 A replay spends no Tessl credits. Every grade is one call to the judge
 model on your Claude login, two when the first answer is malformed.
 

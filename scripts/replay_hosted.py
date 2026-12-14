@@ -34,8 +34,8 @@ MAIN_SUITE = "evals"
 SUITES = (MAIN_SUITE, "evals-reference", "evals-regression")
 # Tessl adds these to the top of every solution. The solver never wrote them.
 HARNESS = {".tessl", "AGENTS.md", "CLAUDE.md", "tessl.json"}
-# A solution ID becomes a directory name, so a report cannot point outside the download cache.
-SOLUTION_ID = re.compile(r"[A-Za-z0-9-]+")
+# Run and solution IDs become file and directory names, so a report cannot point outside --out.
+PLAIN_ID = re.compile(r"[A-Za-z0-9-]+")
 
 
 @dataclass
@@ -104,14 +104,17 @@ def output_dir(requested):
 
 
 def load_report(run, out):
+    """Return the data of a saved report, or of the run fetched by its ID, saved in out."""
     if Path(run).is_file():
-        return Path(run).resolve()
+        return json.loads(Path(run).read_text())["data"]
+    if not PLAIN_ID.fullmatch(run):
+        sys.exit(f"{run} is neither a saved report nor a run ID.")
     result = subprocess.run(["tessl", "eval", "view", "--json", run], capture_output=True, text=True)
     if result.returncode:
         sys.exit(f"tessl eval view failed for {run}: {last_line(result.stderr)}")
-    path = out / "report.json"
-    path.write_text(result.stdout)
-    return path
+    # Each run keeps its own copy, so fetching one run never replaces the saved report of another.
+    plain_path(out, f"report-{run}.json").write_text(result.stdout)
+    return json.loads(result.stdout)["data"]
 
 
 def last_line(text):
@@ -258,7 +261,7 @@ def replayable(name, arm, runs):
             continue
         if run.get("status") != "completed":
             print(f"Skipped {name} {arm} {solution_id}: hosted status {run.get('status')}.")
-        elif not isinstance(solution_id, str) or not SOLUTION_ID.fullmatch(solution_id):
+        elif not isinstance(solution_id, str) or not PLAIN_ID.fullmatch(solution_id):
             print(f"Skipped {name} {arm}: invalid solution ID {solution_id!r}.")
         else:
             yield run
@@ -419,8 +422,7 @@ def main():
     args = parse_args()
     out = output_dir(args.out)
     print(f"Output directory: {out}", file=sys.stderr)
-    report_path = load_report(args.run, out)
-    report = json.loads(report_path.read_text())["data"]
+    report = load_report(args.run, out)
     solutions = select_solutions(report, args.scenario, args.arm)
     if not solutions:
         print("No scored solution to grade.")
