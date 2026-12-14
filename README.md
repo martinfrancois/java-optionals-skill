@@ -48,6 +48,10 @@ Install the published Tessl plugin using the option that fits your setup:
 Use one of the package-runner commands if you want to try the skill without installing the Tessl CLI
 first.
 
+The package ships one skill (`java-optionals`) and one always-on rule. The rule repeats what the
+skill says about lookups that may find nothing and about `findFirst()` versus `findAny()`, so the
+agent has it in its instructions before it writes any code, even when it doesn't load the skill.
+
 ### 2. Use It
 
 Agents that support skill auto-selection, such as

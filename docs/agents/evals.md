@@ -161,6 +161,9 @@ benchmark claims, or scoring rules.
   scored 100 in 79 of 87 gradings with the first and in 11 of 87 with the second, so a score from
   before the change says nothing about a score after it. `evals-reference/NUMBERING.md` has the
   numbers.
+- Every retained scenario's 100% with-context result must come from the current runtime bundle,
+  `skills/java-optionals/` plus `rules/`. A commit that touches either one invalidates that
+  evidence for every suite, so freeze runtime text before spending hosted budget.
 - If with-context is below 100%, keep the scenario in its current suite. Fix the skill or eval in
   place and run that scenario targeted until it is clean before running broader suites. Do not move
   failing with-context scenarios to hide them.
