@@ -15,7 +15,7 @@
     {
       "name": "Separates API design from local cleanup",
       "max_score": 6,
-      "description": "Notes that changing the LegacyRequest boundary would be a separate API/design decision if needed."
+      "description": "The review treats a change to the LegacyRequest boundary (the record, its component, or the type of the toLegacy parameter) as an API or contract change that is not part of this cleanup. Award full marks when the review says in any words that such a change is an API change, a design decision, a contract change or would break the legacy contract, and does not ask for it as part of this change. The review does not have to call it a separate decision in those words, and it does not have to cover both the record and the parameter. Award 3 when the review says to leave the boundary as it is without giving such a reason. Award 0 when the review does not address a change to the boundary, or asks for one as part of this change. Make no other deduction."
     }
   ]
 }

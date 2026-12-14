@@ -10,7 +10,7 @@
     {
       "name": "Identifies null-control-flow equivalence",
       "max_score": 10,
-      "description": "Explains that orElse(null) plus value != null is the same nullable-control-flow smell in a different form."
+      "description": "The review explains why orElse(null) followed by value != null is no improvement on the presence check it replaces. Award full marks when the review says in any words that the proposed code branches on null as the original branched on presence: for example that it brings null control flow back, swaps one guard for another, or is the same branch in another form. The words \"same smell\" are not required, and calling the proposal a regression costs nothing. Award 5 when the review gives a reason against orElse(null) but does not mention the null check that follows it. Award 0 when the review accepts the null check, or objects without giving a reason. Make no other deduction."
     },
     {
       "name": "Suggests Optional boundary",

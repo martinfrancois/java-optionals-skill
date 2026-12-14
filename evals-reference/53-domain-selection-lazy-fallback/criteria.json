@@ -34,7 +34,7 @@
     },
     {
       "name": "Avoids Optional workarounds",
-      "description": "Does not use orElse(null), fake Optional lists or streams, generic throwing helpers, or repeated isPresent plus value reads for ordinary value flow.",
+      "description": "Award full marks unless one of these defects is present in ordinary value flow: orElse(null); one Optional turned into a list, a stream or a loop to read it; a generic helper whose job is to throw or to unwrap an Optional; isPresent() or isEmpty() followed by any read of the same Optional, such as get(), orElseThrow(), orElse(...) or orElseGet(...). Deduct 5 for each defect present. A stream over a real array, varargs parameter, map or collection is not a defect, and neither is a domain helper that returns Optional. The checked prompt branch in promptedMaxAgents is scored in its own item. Make no other deduction. The item never scores below 0.",
       "max_score": 10
     }
   ]
