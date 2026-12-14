@@ -7,10 +7,9 @@
 #
 # Needs: a DeepSeek API key file at $DEEPSEEK_API_KEY_FILE (default
 # ~/deepseek-api-key), the tessl and claude CLIs, python3. Output goes to
-# $LOCAL_SCREEN_OUT (default .local-screen/, gitignored). One run costs one to
-# two US cents. An existing run directory is left alone; pick new run numbers
-# with -s to rerun. The judge uses the regular claude login; LOCAL_SCREEN_JUDGE
-# sets its model (default haiku).
+# $LOCAL_SCREEN_OUT (default .local-screen/, gitignored). Use -s for new run numbers.
+# The judge uses the regular Claude login. Set LOCAL_SCREEN_TESSL_RUN to a
+# saved eval JSON or override the judge with LOCAL_SCREEN_JUDGE.
 set -euo pipefail
 
 usage() {
@@ -54,6 +53,8 @@ fi
 [ $# -gt 0 ] || { echo "no scenario directories given" >&2; exit 2; }
 [ -r "$key_file" ] || { echo "DeepSeek API key file not readable: $key_file" >&2; exit 2; }
 
+judge_model="$(python3 "$repo/scripts/local_screen_judge.py" --judge-model)"
+export judge_model
 cfg="$out_root/claude-config"
 mkdir -p "$cfg"
 [ -f "$cfg/settings.json" ] || printf '{"hasCompletedOnboarding":true}\n' > "$cfg/settings.json"
@@ -88,7 +89,7 @@ $prompt"
       "$prompt" > "$run_dir/solver.json" 2> "$run_dir/solver.err" || echo "[$name] run $i: solver exit $?"
   )
   DEEPSEEK_API_KEY_FILE="$key_file" python3 "$repo/scripts/local_screen_judge.py" \
-    "$scenario_dir" "$run_dir" "${LOCAL_SCREEN_JUDGE:-haiku}" "$mode"
+    "$scenario_dir" "$run_dir" "$judge_model" "$mode"
 }
 export -f solve_one
 export out mode cfg key_file repo

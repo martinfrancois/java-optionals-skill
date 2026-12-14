@@ -7,7 +7,7 @@ can be rerun on its own to re-grade a run with another judge model:
 
     local_screen_judge.py <scenario-dir> <run-dir> [judge-model] [variant-label]
 
-local_screen.sh passes all four; standalone runs default to haiku and "local".
+Omit the model or pass an empty string to select it from the environment or the default.
 
 The DeepSeek key named by DEEPSEEK_API_KEY_FILE (default ~/deepseek-api-key) is
 replaced with [redacted] in everything sent to the judge. The judge sees the files the
@@ -28,8 +28,69 @@ from pathlib import Path
 from uuid import uuid4
 
 # Bump this when changing the grading instructions or scoring rules.
-SCORER_VERSION = "1"
+SCORER_VERSION = "2"
+
+# Observed in Tessl assessments. A saved run takes precedence over this default.
+DEFAULT_JUDGE = "claude-sonnet-5-5"
 MAX_FILE_BYTES = 60000
+MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9.:_/@+-]*(?:\[1m\])?")
+
+
+def select_judge(override=""):
+    model = override or os.environ.get("LOCAL_SCREEN_JUDGE")
+    source = os.environ.get("LOCAL_SCREEN_TESSL_RUN")
+    if not model and source:
+        try:
+            scenarios = json.loads(Path(source).read_text())["data"]["attributes"]["scenarios"]
+            models = set()
+            for scenario in scenarios:
+                for solution in scenario["solutions"]:
+                    judge = (solution.get("assessmentMetadata") or {}).get("scorerModel")
+                    runs = solution.get("runs") or []
+                    if judge is not None:
+                        models.add(judge)
+                    elif any(row.get("assessmentResults") or row.get("score") is not None for row in [solution, *runs]):
+                        sys.exit("A scored solution has no scorerModel. Choose a judge with LOCAL_SCREEN_JUDGE.")
+                    for run in runs:
+                        metadata = run.get("assessmentMetadata") or {}
+                        models.update({run.get("scorerModel"), metadata.get("scorerModel")} - {None})
+        except (OSError, ValueError, KeyError, AttributeError, TypeError) as error:
+            sys.exit(f"Cannot read LOCAL_SCREEN_TESSL_RUN: {error}")
+        if len(models) != 1:
+            sys.exit("Expected one scorerModel in the Tessl run. Choose a judge with LOCAL_SCREEN_JUDGE.")
+        model = models.pop()
+    elif not model:
+        return DEFAULT_JUDGE
+    if not isinstance(model, str) or not MODEL_ID.fullmatch(model):
+        sys.exit("Invalid judge model ID. Check LOCAL_SCREEN_JUDGE or LOCAL_SCREEN_TESSL_RUN.")
+    return model
+
+
+def reported_judge(requested, usage):
+    if not isinstance(usage, dict) or not usage or not all(
+        MODEL_ID.fullmatch(name) and isinstance(detail, dict) for name, detail in usage.items()
+    ):
+        return "unknown", "unknown"
+    if len(usage) == 1:
+        reported = next(iter(usage))
+        return reported, "reported" if reported == requested else "different"
+    # Some CLI sessions also report a small auxiliary call. Require a clear lead
+    # on every available measure before labeling the requested model as primary.
+    if requested in usage:
+        evidence = False
+        for measure in ("outputTokens", "costUSD"):
+            values = [detail.get(measure) for detail in usage.values()]
+            if all(value is None for value in values):
+                continue
+            if any(type(value) not in (int, float) or not 0 <= value < math.inf for value in values):
+                return "unknown", "unknown"
+            primary = Decimal(str(usage[requested][measure]))
+            if sum(Decimal(str(value)) for value in values) > primary * Decimal("1.1"):
+                return "unknown", "unknown"
+            evidence = evidence or primary > 0
+        if evidence:
+            return requested, "primary"
+    return "unknown", "unknown"
 
 
 def validate_grades(results, expected=None):
@@ -88,17 +149,23 @@ def summarize(out):
             results = saved.get("assessmentResults")
             validate_grades(results)
             model = saved.get("solverModel", {})
+            models = saved.get("judgeModels", [])
+            if not isinstance(models, list) or not all(isinstance(name, str) and MODEL_ID.fullmatch(name) for name in models):
+                raise ValueError("invalid judge model list")
             key = (path.parent.parent.name, model.get("status", "unverified"),
                    model.get("deepseek", "?"), model.get("tessl", "?"),
-                   saved.get("judge", "unknown"), saved.get("scorerVersion", "legacy"))
+                   saved.get("judge", "unknown"), saved.get("scorerVersion", "legacy"),
+                   saved.get("judgeReported", "unknown"), saved.get("judgeStatus", "unrecorded"),
+                   ",".join(sorted(models)) or "?")
             if not all(isinstance(field, str) for field in key):
                 raise ValueError("invalid model or scorer metadata")
             groups[key].append(totals(results)[2])
         except (OSError, ValueError) as error:
             print(f"Skipping {path}: {error}", file=sys.stderr)
-    for (name, status, local, hosted, judge, version), scores in groups.items():
+    for (name, status, local, hosted, judge, version, reported, evidence, models), scores in groups.items():
         mean = str(sum(scores) / len(scores)).removesuffix(".0")
         print(f"{name}\tlocal {status}\t{local} vs {hosted}\tjudge={judge}\tscorer={version}"
+              f"\treported={reported}\tjudge-status={evidence}\tmodels={models}"
               f"\truns={len(scores)}\tmean={mean}\tmin={min(scores)}\tmax={max(scores)}")
 
 
@@ -106,9 +173,13 @@ if sys.argv[1] == "--summary":
     summarize(Path(sys.argv[2]))
     sys.exit(0)
 
+if sys.argv[1] == "--judge-model":
+    print(select_judge())
+    sys.exit(0)
+
 scenario_dir = Path(sys.argv[1]).resolve()
 run_dir = Path(sys.argv[2]).resolve()
-judge_model = sys.argv[3] if len(sys.argv) > 3 else "haiku"
+judge_model = select_judge(sys.argv[3] if len(sys.argv) > 3 else "")
 variant = sys.argv[4] if len(sys.argv) > 4 else "local"
 solver = json.loads((run_dir / "solver.json").read_text())
 work = run_dir / "work"
@@ -166,7 +237,7 @@ Inside "reasoning" use no double quotes; quote identifiers with backticks instea
 """
 
 
-def ask_judge() -> list:
+def ask_judge() -> tuple:
     # The prompt goes on stdin: with a fixture and a copied template it can exceed the
     # per-argument size limit of execve. Tessl's judge sees only the task, the checklist and the
     # files, so the user's own CLAUDE.md, the project's, and auto-memory stay out: a personal
@@ -175,6 +246,7 @@ def ask_judge() -> list:
     with tempfile.TemporaryDirectory() as judge_cwd:
         out = subprocess.run(
             ["claude", "-p", "--model", judge_model, "--output-format", "json",
+             "--tools", "", "--strict-mcp-config", "--disable-slash-commands",
              "--setting-sources", "local", "--settings", '{"autoMemoryEnabled": false}'],
             input=prompt, capture_output=True, text=True, cwd=judge_cwd, check=False,
         )
@@ -191,7 +263,10 @@ def ask_judge() -> list:
         text = body[:-3]
     results = json.loads(text)
     validate_grades(results, items)
-    return [{key: grade[key] for key in ("name", "max_score", "score", "reasoning")} for grade in results]
+    grades = [{key: grade[key] for key in ("name", "max_score", "score", "reasoning")} for grade in results]
+    usage = response.get("modelUsage")
+    models = sorted(name for name in usage if MODEL_ID.fullmatch(name)) if isinstance(usage, dict) else []
+    return grades, reported_judge(judge_model, usage), models
 
 
 def check_standalone_source():
@@ -229,13 +304,19 @@ def check_standalone_source():
 compiled = check_standalone_source()
 for attempt in range(2):
     try:
-        results = ask_judge()
+        results, (reported, evidence), models = ask_judge()
         break
     except ValueError as error:
         if attempt:
             sys.exit(f"invalid judge reply after two attempts: {error}")
 
+if evidence != "reported":
+    print(f"Judge requested {judge_model}, reported {reported} ({evidence}).", file=sys.stderr)
+
 assessment = {
+    "judgeModels": models,
+    "judgeReported": reported,
+    "judgeStatus": evidence,
     "variant": variant,
     "judge": judge_model,
     "scorerVersion": SCORER_VERSION + ("+javac17" if compiled else "") + ("+message" if include_message else ""),
@@ -247,7 +328,7 @@ if model_file.exists():
 assessment_path.write_text(json.dumps(assessment, indent=2) + "\n")
 earned, maximum, percent = totals(results)
 status = assessment.get("solverModel", {}).get("status", "unverified")
-print(f"[local {status}] {scenario_dir.name} {run_dir.name}: {earned}/{maximum} ({percent}%)")
+print(f"[local {status}] [judge {reported} ({evidence})] {scenario_dir.name} {run_dir.name}: {earned}/{maximum} ({percent}%)")
 for item in results:
     if item["score"] < item["max_score"]:
         print(f"  lost {item['name']}: {item['score']}/{item['max_score']} {item['reasoning']}")
