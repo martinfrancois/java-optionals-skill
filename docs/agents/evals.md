@@ -131,6 +131,23 @@ benchmark claims, or scoring rules.
   legitimate coverage just to improve lift.
 - Track raw score, percentage-point lift, raw score ratio, missed-point reduction, and the
   `optional_quality` subtotal when updating benchmark claims.
+- Write each checklist item as a closed list of defects a reader can find in the files. Say what
+  earns full marks, list the defects with a fixed deduction each, say that the item never scores
+  below 0 when the deductions can add up to more than its weight, and name what costs nothing.
+  Unless the task rules one of them out, that list has an added test file, access modifiers,
+  comments, an unused import, a private helper and a small record. A judge reads open-ended wording such as "keeps
+  the change focused" or "avoids overcomplicated control" differently from one model version to
+  the next, and takes a point or two for something the task never forbade.
+- Before changing a checklist, replay a hosted run that used the old wording with
+  `scripts/replay_hosted.py` and grade each solution twice. A solution that was clean must score
+  100 in both gradings, a real defect must cost what it cost before, and the two gradings must
+  agree.
+- Check the judge before comparing hosted scores across dates. In `tessl eval view --json`, the
+  `score` task of each `runMetadata` entry names its model. Tessl's judge was Claude Sonnet 4.6 on
+  2026-11-09 and Claude Sonnet 5.5 on 2026-12-14. The same 29 solutions under the same checklists
+  scored 100 in 79 of 87 gradings with the first and in 11 of 87 with the second, so a score from
+  before the change says nothing about a score after it. `evals-reference/NUMBERING.md` has the
+  numbers.
 - If with-context is below 100%, keep the scenario in its current suite. Fix the skill or eval in
   place and run that scenario targeted until it is clean before running broader suites. Do not move
   failing with-context scenarios to hide them.

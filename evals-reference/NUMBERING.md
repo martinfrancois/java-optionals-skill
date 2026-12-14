@@ -353,3 +353,94 @@ A with-skill result under 100 there keeps it in reference for a fix in place.
 The targeted run above happened on 2026-11-08, earlier than the credit reset it waited for:
 `01a1ba83-cf72-76dd-b786-56091b3bc4f7`, 42 without the skill and 100 with it, skill activated.
 `56` moved to `evals/`; `evals/NUMBERING.md` has the main totals.
+
+## Checklists rewritten for the Sonnet 5.5 judge (2026-12-14)
+
+Tessl's judge was `claude-sonnet-4-6` in the runs of 2026-11-09 and is `claude-sonnet-5-5` in the
+runs of 2026-12-14 (the `score` task of each `runMetadata` entry in `tessl eval view --json`). The
+new judge takes points on open-ended items for things no task forbids, such as an added test file,
+a `public` modifier, a record or a private helper:
+
+| Check on the old checklists | Sonnet 4.6 | Sonnet 5.5 |
+| --- | --- | --- |
+| 29 hosted solutions of `33` and `50`, 3 gradings each: gradings at 100 | 79 of 87 | 11 of 87 |
+| 65 with-skill solutions of the November suite runs: solutions at 100 | 62 (hosted) | 48 (in both of 2 gradings) |
+| Hosted with-skill runs of `33` at 100 | 12 of 19 on 2026-11-09 | 0 of 36 on 2026-12-14 |
+
+The 36 runs of 2026-12-14 used about 30 different skill texts and averaged 82; 32 runs of `50`
+averaged 89 with none at 100. "Avoids overcomplicated loop control" lost points in 31 of the 36
+and "Avoids fake or noisy rewrites" in 32 of the 32, whatever the text said. Rewording the skill
+could not fix that, so the checklists changed instead.
+
+### What changed
+
+- 43 items in 28 scenarios now say what earns full marks, list the defects with a fixed
+  deduction for each, and name what costs nothing. Item names and weights are unchanged. Main:
+  `37`, `45`, `51`, `55`, `56`, `57`. Reference: `09`, `10`, `13`, `14`, `15`, `16`, `17`, `19`,
+  `21`, `32`, `33`, `35`, `43`, `48`, `49`, `50`, `54`, `58`, `59`, `60`. Regression:
+  `04-frontmatter-port-feature`, `52`.
+- `33` asked for a stream that returns `Optional`, which its task never states: the task lists
+  behavior only. A helper that loops over the options, returns the redacted text from inside the
+  loop and the unchanged argument after it scored 41, although it has no `null` and no `Optional`
+  to misuse. That shape now earns full marks, as does a parsed option name tested with
+  `contains`, and the `context` line says so. A helper that returns `null` for "no match" (53),
+  `findFirst()` where any match would do (87), a presence check followed by a read, and a search
+  loop nested in the argument loop keep their cost. This is the criteria fix #188 allows when a
+  scenario expects more than its task states.
+- `50` treats the helper loop the same way. Its old "Keeps option matching centralized" item
+  already accepted a loop, while the two heavy items left that to the judge.
+- In `33` and `50` a presence test whose result is only used as a boolean costs nothing, also
+  beside a `map` or `orElse` on the same Optional. Their original items named value reads only:
+  `isPresent()` or `isEmpty()` followed by `get()` or `orElseThrow()`.
+- `16` and `49` accept either presence test and either read at the checked boundary, as their
+  original items did ("an explicit isEmpty branch with configured.orElseThrow(), or an equivalent
+  clear branch").
+- `09` and `14`: the answer each checklist names, `target.map(ListRef::id)` and
+  `user.map(User::displayName).orElse("Anonymous")`, treats a record whose component is null as
+  absent, which the original code does not. Their behavior items now list the results they
+  grade and put that input outside the item.
+
+### How the new checklists grade
+
+All gradings below are Sonnet 5.5 through `claude -p` with the prompt of
+`scripts/local_screen_judge.py`, on solutions downloaded from hosted runs.
+
+| Set | Solutions | Result |
+| --- | --- | --- |
+| November suite runs, all 61 scenarios | 65 with skill, 4 gradings each | The same 62 solutions the hosted Sonnet 4.6 judge scored 100 score 100 in all four gradings. The other three are the two `findFirst()` runs of `33` (87 four times, and 80 four times for the one that also splits its lookup into two pipelines) and the `54` miss (61 or 62). |
+| November suite runs, the 48 scenarios with a run without the skill | 52 without skill, 2 gradings each | Mean 71.9, against 73.2 hosted in November; 12 at 100 in both gradings, against 16 hosted. The two gradings agree on 34 and differ by up to 5 points on the rest, mostly on items this change did not rewrite. |
+| `33`, runs of 2026-11-09 and 2026-12-14 | 57 with skill, 47 without, 2 gradings each | The two gradings agree on all 104. Without skill: mean 63, 36 of 47 at 53 for a helper that returns `null`, 10 at 100. With skill, across about 30 skill texts: 46 at 100, 7 at 53, 4 at 82 or 87. |
+| `50`, runs of 2026-12-14 | 35 with skill, 35 without, 2 gradings each | The two gradings agree on all 70. With skill, across about 30 skill texts: 35 at 100. Without skill: mean 68, 12 at 100, 18 at 55 for a presence check followed by a read. |
+
+The two suite rows were graded on the final wording. One of the four gradings of `32` took half
+a point for an unused import, so its artifact item was pinned too, and four more gradings of that
+solution scored 100. The rows for `33` and `50` were graded one
+revision earlier, before `getAsInt()`, `getAsLong()` and `getAsDouble()` were named in the
+guarded-read deduction.
+
+Two hosted runs were graded by Tessl on earlier wordings of `33` and `50`
+(`01a275ae-1eaf-766c-9fa1-5ff775d4c533`, `01a275d6-6c8d-73dd-9ab0-c8b9b0f0bb53`). Regrading their
+22 solutions locally on the wording each run used gave the hosted score in 44 of 44 gradings. On
+the old checklists the same local judge moved one solution of `50` from 95 to 79 between two
+gradings. `python3 scripts/replay_hosted.py <run> --repeats 2` replays a hosted run against the
+checklists in the checkout.
+
+### Hosted runs
+
+| Run | Skill text | Scenario | With skill | Without skill |
+| --- | --- | --- | --- | --- |
+| `01a275f8-186e-762d-b60d-7e899c1a750b` | released | `50`, 3 runs | 100, 100, 100 | 100, 88, 43 |
+| `01a275f7-a2ee-7652-b8f8-43e403fa06a5` | #181 | `33`, 10 runs | 8 at 100, 2 at 53 | not run |
+| `01a275f7-c461-72d6-a8b4-16b86435f0d9` | #181 plus a lookup rule that was not kept | `33`, 10 runs | 9 at 100, 1 at 53 | not run |
+
+Replayed locally, all 20 runs of `33` and the three with-skill runs of `50` got the hosted score
+in both of two gradings. The 88 and the 43 of `50` scored 100 and 55 locally: the hosted judge
+applied "the same search runs twice" to two `contains` calls and "an Optional created only to
+chain on it" to a helper that returns `Optional.of(...)`. Both phrases were pinned after these
+runs. The wording for a lookup that runs twice and for a presence test changed after them too,
+so the three runs predate the final wording. The next hosted reference run is the first on it.
+
+`33` is not at 100 in every run with the skill. In 3 of these 20 runs, and in 7 of 40 runs on
+four other candidate skill texts, the solver wrote a helper that returns `null`, although the
+skill was loaded in every one of them. No skill wording tried changed that rate by more than two
+runs of the same text differ, so this change adds no lookup rule to the skill. #188 tracks it.
