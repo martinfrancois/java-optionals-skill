@@ -425,6 +425,29 @@ class ReplayHostedTest(unittest.TestCase):
         self.assertIn("Warning: evals-regression/beta: task.md differs from the task of the hosted run. The solutions"
                       " answered the hosted task, so the differences below include the task change.", lines)
 
+    def test_a_symlinked_download_cache_is_refused(self):
+        outside = self.root / "outside"
+        (outside / "a3").mkdir(parents=True)
+        (outside / "a3" / "Main.java").write_text("outside-marker")
+        self.out.mkdir()
+        (self.out / "solutions").symlink_to(outside)
+        result = self.replay("--scenario", "alpha", "--arm", "skill")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"{self.out / 'solutions'} is a symlink", result.stderr)
+        self.assertFalse(self.prompts.exists())
+        self.assertEqual(self.downloads(), [])
+
+    def test_a_symlinked_staging_directory_is_refused(self):
+        elsewhere = self.root / "elsewhere"
+        elsewhere.mkdir()
+        self.out.mkdir()
+        (self.out / "skill").symlink_to(elsewhere)
+        result = self.replay("--scenario", "alpha", "--arm", "skill")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"{self.out / 'skill'} is a symlink", result.stderr)
+        self.assertEqual(list(elsewhere.iterdir()), [])
+        self.assertFalse(self.prompts.exists())
+
     def test_refuses_an_output_directory_inside_the_checkout(self):
         result = self.replay(out=self.repo / "replay")
         self.assertNotEqual(result.returncode, 0)
