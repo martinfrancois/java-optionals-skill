@@ -46,6 +46,37 @@ those records. Even the same judge can give different marks. The local
 solver runs in restricted mode and receives the installed skill directly.
 Tessl supplies its own harness, activation instructions and grading prompt.
 
+## Replay a hosted run
+
+`scripts/replay_hosted.py` downloads the scored solutions of one hosted
+run, grades each with `scripts/local_screen_judge.py` and prints the
+hosted and local scores side by side, with every item where the two
+grades differ. Use it in two cases:
+
+- Before changing a criterion. Edit `criteria.json`, then replay a run
+  that used the old rubric to see how the edit grades real solutions.
+  The report warns for each scenario whose criteria differ from the
+  rubric stored in the run. It also warns when `task.md` differs from
+  the hosted task, because the solutions answered the hosted one.
+- After Tessl changes its judge model. Replay a run graded by the old
+  judge with `--judge` set to the new one to see which items the new
+  judge reads differently.
+
+```bash
+python3 scripts/replay_hosted.py "$run_id" --scenario 33-implement-command-sanitizer --repeats 3
+```
+
+The first argument is a run ID or a saved `tessl eval view --json`
+report. Without `--judge` the script uses the judge the run recorded and
+ignores `LOCAL_SCREEN_JUDGE`. A grade that the requested judge did not
+verifiably give is flagged on its line and left out of the summary.
+The script replays only completed runs. `--repeats` grades each
+solution several times and reports the largest spread. Output goes to
+a new directory under the system temp dir unless `--out` names another
+one outside the checkout.
+A replay spends no Tessl credits. Every grade is one call to the judge
+model on your Claude login, two when the first answer is malformed.
+
 ## Setup
 
 1. Create an API key at <https://platform.deepseek.com/> and add credit. Check current
@@ -120,11 +151,11 @@ What one run does:
    runs from an empty directory with `--setting-sources local` and auto-memory off, so your own
    `CLAUDE.md`, the project's, and your saved memories stay out of the grading, as they stay out of
    Tessl's; it still uses your regular Claude login. It saves the item scores as `assessment.json`
-   in the same shape as one Tessl solution. The agent's final message is left out, because Tessl's
-   judge grades only the files: a task that asks for an explanation is only satisfied by an
-   explanation in a file. Set `LOCAL_SCREEN_JUDGE_MESSAGE=1` to include the message when comparing
-   with an older run. The console shows the total and one `lost` line per item that lost points,
-   with the judge's reason.
+   in the same shape as one Tessl solution, with the percentage in `score`. The agent's final
+   message is left out, because Tessl's judge grades only the files: a task that asks for an
+   explanation is only satisfied by an explanation in a file. Set `LOCAL_SCREEN_JUDGE_MESSAGE=1` to
+   include the message when comparing with an older run. The console shows the total and one `lost`
+   line per item that lost points, with the judge's reason.
 
 ## Check the local score
 

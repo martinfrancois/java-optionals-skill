@@ -383,7 +383,9 @@ for attempt in range(2):
 if evidence != "reported":
     print(f"Judge requested {judge_model}, reported {reported} ({evidence}).", file=sys.stderr)
 
+earned, maximum, percent = totals(results)
 assessment = {
+    "score": percent,
     "judgeModels": models,
     "judgeReported": reported,
     "judgeStatus": evidence,
@@ -396,7 +398,6 @@ model_file = run_dir / "solver-model.json"
 if model_file.exists():
     assessment["solverModel"] = json.loads(model_file.read_text())
 assessment_path.write_text(json.dumps(assessment, indent=2) + "\n")
-earned, maximum, percent = totals(results)
 status = assessment.get("solverModel", {}).get("status", "unverified")
 print(f"[local {status}] [judge {reported} ({evidence})] {scenario_dir.name} {run_dir.name}: {earned}/{maximum} ({percent}%)")
 for item in results:
