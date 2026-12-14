@@ -169,12 +169,16 @@ def find_suite(path):
     return found[0] if found else None
 
 
-def criteria_changed(scenario_dir, rubric):
-    def fields(criteria):
-        items = criteria.get("checklist") or []
-        return criteria.get("context"), [(item.get("name"), item.get("max_score"), item.get("description"))
-                                         for item in items]
-    return rubric is not None and fields(json.loads((scenario_dir / "criteria.json").read_text())) != fields(rubric)
+def criteria_changes(scenario_dir, rubric):
+    """Return whether the checklist and whether the context differ from the hosted rubric."""
+    if rubric is None:
+        return False, False
+    local = json.loads((scenario_dir / "criteria.json").read_text())
+
+    def checklist(criteria):
+        return [(item.get("name"), item.get("max_score"), item.get("description"))
+                for item in criteria.get("checklist") or []]
+    return checklist(local) != checklist(rubric), local.get("context") != rubric.get("context")
 
 
 def task_changed(scenario_dir, task):
@@ -215,9 +219,13 @@ def select_solutions(report, names, arm):
 
 
 def warn_about_changes(label, scenario_dir, scenario):
-    if criteria_changed(scenario_dir, scenario.get("rubric")):
+    checklist_changed, context_changed = criteria_changes(scenario_dir, scenario.get("rubric"))
+    if checklist_changed:
         print(f"Warning: {label}: criteria.json differs from the rubric of the hosted run. The hosted grades"
               " used other criteria, so the differences below include the criteria change.")
+    if context_changed:
+        print(f"Warning: {label}: the context in criteria.json differs from the rubric of the hosted run."
+              " The local judge does not read the context, so this change leaves the judge prompt as it was.")
     # The judge grades against today's task.md, the version a criteria edit is checked with.
     if task_changed(scenario_dir, scenario.get("task")):
         print(f"Warning: {label}: task.md differs from the task of the hosted run. The solutions answered"
