@@ -2,22 +2,22 @@
 
 ## Scope
 
-Use this to run eval scenarios against the model behind Tessl's default solver on your own
-machine, for one to two cents a run, before spending Tessl credits. It covers setup, the commands,
-how to read the output, and how to tune the skill against it. It does not replace hosted runs:
-benchmark claims, release-readiness claims, and the registry score still come from Tessl.
-It runs first only when the user chose it or once Tessl blocks hosted runs; the ask step is in
-[Local Baseline Screening](evals.md#local-baseline-screening).
+Screen changes locally before paying for a hosted run. Only hosted Tessl results
+count toward release checks, benchmark claims and the registry score.
 
-## Why This Works
+## Match the solver
 
-Tessl's default solver is `deepseek-v4.1-flash`. DeepSeek's own API serves the same model as
-`deepseek-flash` and offers an Anthropic-compatible endpoint, so the `claude` CLI can drive it
-unchanged with two environment variables. The sibling `java-streams-skill` repository checked the
-screen against hosted runs in October 2026: on its former main scenarios the hosted baseline arm
-scored 100 where local runs scored 100, 94, 97, and 100, and on its two current main scenarios the
-hosted baseline scored 26 and 60 where the local screen had predicted 30 and 69. That is close
-enough to decide placement.
+Run `python3 scripts/check_screen_model.py` to compare the current Tessl default
+with the revision behind DeepSeek's `deepseek-flash` alias. The screen runs this
+check before spending credits. It needs the Tessl CLI and network access to
+[DeepSeek's model table](https://api-docs.deepseek.com/quick_start/pricing/).
+
+If the alias has moved to a newer revision in the same family, use
+`LOCAL_SCREEN_ALLOW_NEWER=1` only with explicit approval for an approximate
+screen. Record both revisions. Keep approximate results out of placement and
+release decisions. If either revision is unknown, use hosted runs when available.
+The summary groups each revision pair separately and labels older results
+without model information as unverified.
 
 The harness differs from Tessl in three ways. The agent runs in Claude Code in restricted mode
 (no Bash, no web, file tools confined to the work directory, edits accepted, 40 turns); Tessl runs
@@ -137,8 +137,8 @@ and ranges. Do not present them as hosted evidence anywhere.
 3. Change the skill, then rerun the skill arm with `-n 3` on the scenarios that lost points and on
    a sample of regression scenarios, with `LOCAL_SCREEN_OUT` pointing to a fresh directory so the
    two versions can be compared side by side.
-4. Run the baseline arm again only when a scenario's task or criteria changed; the skill text does
-   not affect the baseline.
+4. Repeat the baseline when the task, criteria or solver revision changes. For a
+   matched comparison, replace approximate or unverified baselines with fresh runs.
 5. When every main scenario scores 100 with the skill locally, run the main suite on Tessl with
    both variants (`scripts/run_eval_suite.sh main`) as the hosted confirmation, and follow
    [Evals](evals.md) for what the hosted result must show before a release.

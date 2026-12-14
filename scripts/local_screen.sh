@@ -6,7 +6,7 @@
 # Run with -h for usage; docs/agents/local-screening.md has the full method.
 #
 # Needs: a DeepSeek API key file at $DEEPSEEK_API_KEY_FILE (default
-# ~/deepseek-api-key), the claude CLI, jq, python3. Output goes to
+# ~/deepseek-api-key), the tessl and claude CLIs, jq, python3. Output goes to
 # $LOCAL_SCREEN_OUT (default .local-screen/, gitignored). One run costs one to
 # two US cents. An existing run directory is left alone; pick new run numbers
 # with -s to rerun. The judge uses the regular claude login; LOCAL_SCREEN_JUDGE
@@ -21,7 +21,8 @@ Usage:
 
 Runs each scenario's task.md through Claude Code with DeepSeek V4.1 Flash as the
 solver and grades every run against criteria.json with a Claude judge. See
-docs/agents/local-screening.md.
+docs/agents/local-screening.md. Only set LOCAL_SCREEN_ALLOW_NEWER=1 with
+approval for approximate screening on a newer DeepSeek Flash revision.
 USAGE
 }
 
@@ -51,9 +52,11 @@ if [ "$summary" = 1 ]; then
     [ -d "$d" ] || continue
     name="$(basename "$d")"
     jq -s -r --arg n "$name" '
+      group_by(.solverModel)[] |
+      (.[0].solverModel // {status:"unverified", deepseek:"?", tessl:"?"}) as $m |
       map(.assessmentResults | (100 * (map(.score) | add) / (map(.max_score) | add)))
       | select(length > 0)
-      | "\($n)\t\(length) runs\tmean=\((add / length) | round)\tmin=\(min | round)\tmax=\(max | round)"' \
+      | "\($n)\tlocal \($m.status)\t\($m.deepseek) vs \($m.tessl)\t\(length) runs\tmean=\((add / length) | round)\tmin=\(min | round)\tmax=\(max | round)"' \
       "$d"/run-*/assessment.json 2>/dev/null || true
   done
   exit 0
@@ -73,7 +76,10 @@ solve_one() {
   run_dir="$out/$name/run-$i"
   work="$run_dir/work"
   if [ -e "$run_dir" ]; then echo "[$name] run $i exists, skipping (use -s for new run numbers)"; return 0; fi
+  local solver_model
+  solver_model="$(python3 "$repo/scripts/check_screen_model.py")" || return 1
   mkdir -p "$work"
+  printf '%s\n' "$solver_model" > "$run_dir/solver-model.json"
   prompt="$(cat "$scenario_dir/task.md")"
   if [ "$mode" = skill ]; then
     mkdir -p "$work/.claude/skills"

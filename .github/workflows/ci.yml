@@ -35,6 +35,8 @@ jobs:
         run: python3 scripts/validate_eval_criteria.py evals evals-reference evals-regression
       - name: Test the eval criteria validator
         run: python3 scripts/test_validate_eval_criteria.py
+      - name: Test local solver version checks
+        run: python3 scripts/test_screen_model.py
 
       - name: Compile validation scripts
         run: python3 -m py_compile scripts/*.py
