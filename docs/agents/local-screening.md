@@ -35,7 +35,10 @@ The last command checks the selection without making a model call.
 Tessl reports name the judge in each solution's `score` task under
 `runMetadata`, as `recipe-runner-<model>`. The script reads that, or
 `assessmentMetadata.scorerModel` where a report has it, and stops if it
-cannot identify a single model or a scored solution lacks a judge ID. Set `LOCAL_SCREEN_JUDGE` to override that selection.
+cannot identify a single model or a scored solution lacks a judge ID.
+A group's `id` is the solution ID of one of its runs, so the group and
+that run share their judge records. Unscored runs are ignored.
+Set `LOCAL_SCREEN_JUDGE` to override that selection.
 Without either setting the default is `claude-sonnet-5-5`, the judge
 observed in recent hosted runs. An explicit model argument when regrading
 takes precedence over both settings.
