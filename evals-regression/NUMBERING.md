@@ -73,3 +73,12 @@ PR #173 text:
   isolation and changes the wording only when the miss repeats; it didn't, so the skill text
   stays. With `09` gone to reference, `37`, `45`, `51`, `55`, and `57` each have a composition
   cell at 100.
+
+## 04 and 52 reworded for the Sonnet 5.5 judge (2026-12-14)
+
+"Keeps parser readable" in `04-frontmatter-port-feature` and "Uses findAny for equivalent
+matches" in `52-findany-equivalent-optional-matches` now list their defects with fixed
+deductions, as described in `evals-reference/NUMBERING.md`. On the old wording of `52` the judge
+took 3 points in one of two gradings because the solution stated no uniqueness assumption, which
+neither the task nor the item asks for. The November with-skill solutions of both scenarios score
+100 in each of four Sonnet 5.5 gradings on the new wording.

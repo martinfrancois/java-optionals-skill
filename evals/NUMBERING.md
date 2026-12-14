@@ -257,3 +257,23 @@ a sum of two runs rather than one run's result. That is just above the 2x floor,
 can land under it two ways: `37` swings between 54 and 100 unaided, and a `56` skill arm that loses
 more than 10 points for the same helper shape, as the local judge did, takes the suite to 2x or
 below.
+
+## Items reworded for the Sonnet 5.5 judge (2026-12-14)
+
+Tessl's judge changed from Sonnet 4.6 to Sonnet 5.5, which takes points on open-ended items for
+things no task forbids. Nine items in the six main scenarios now list their defects with fixed
+deductions; names and weights are unchanged. `evals-reference/NUMBERING.md` has the evidence and
+the method. The solutions of the November main run `01a1be6f-57e2-76dd-9fea-a9917e1ef0aa`,
+regraded by Sonnet 5.5 on the new wording, twice without the skill and four times with it:
+
+| Scenario | Without skill, hosted in November | Without skill, regraded | With skill, regraded |
+| --- | --- | --- | --- |
+| `37-implement-frontmatter-port` | 75 | 68, 70 | 100 in all four |
+| `45-workflow-validation-cleanup` | 47 | 40, 40 | 100 in all four |
+| `51-presence-selects-enum-value` | 39 | 41, 39 | 100 in all four |
+| `55-side-effecting-ifpresentorelse-lookup` | 35 | 35, 35 | 100 in all four |
+| `56-optional-helper-trigger-lifecycle-refactor` | 42 | 46, 45 | 100 in all four |
+| `57-catalog-validation-bound-once` | 50 | 66, 66 | 100 in all four |
+
+These are local regrades of one run, not a hosted benchmark. The next hosted main run decides the
+published numbers.
