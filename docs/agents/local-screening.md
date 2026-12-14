@@ -96,7 +96,9 @@ What one run does:
    rerun with `-s` and new run numbers.
 2. Runs `claude -p --model deepseek-flash` with `ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic`
    and the key from the file, `--max-turns 40`, a 15-minute timeout, JSON output saved as
-   `solver.json`. The solver runs with `--restricted --permission-mode acceptEdits
+   `solver.json`. The exit status goes in `solver.exit`. A nonzero exit,
+   an interrupted attempt or an error response skips grading. Retry
+   with a new run number via `-s`. The solver runs with `--restricted --permission-mode acceptEdits
    --permission-prompts none`: it has no Bash or web tool, its file tools cannot leave the work
    directory, and anything that would ask for permission is denied. A scenario prompt from an
    untrusted contribution therefore cannot read the key file or any other host file through the
@@ -136,7 +138,10 @@ change to the task or grading criteria. To grade saved work again, copy the
 run directory and pass the copy to the judge. The script saves the previous grade
 as `assessment.previous-<id>.json` before calling the judge. Only
 `assessment.json` counts in summaries, so a failed regrade cannot count
-the old score. The solver output stays intact.
+the old score. The solver output stays intact. Failed attempts stay out of
+summaries, even if a grade exists. Older runs without `solver.exit`
+still support offline grading with an empty JSON object in `solver.json`.
+Summaries accept older exports containing just the assessment.
 
 ```sh
 python3 scripts/local_screen_judge.py "$scenario" "$copied_run" "$judge" skill
