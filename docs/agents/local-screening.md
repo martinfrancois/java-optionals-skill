@@ -32,8 +32,10 @@ python3 scripts/local_screen_judge.py --judge-model
 ```
 
 The last command checks the selection without making a model call.
-The script reads `assessmentMetadata.scorerModel` and stops if it cannot
-identify a single model or a scored solution lacks a judge ID. Set `LOCAL_SCREEN_JUDGE` to override that selection.
+Tessl reports name the judge in each solution's `score` task under
+`runMetadata`, as `recipe-runner-<model>`. The script reads that, or
+`assessmentMetadata.scorerModel` where a report has it, and stops if it
+cannot identify a single model or a scored solution lacks a judge ID. Set `LOCAL_SCREEN_JUDGE` to override that selection.
 Without either setting the default is `claude-sonnet-5-5`, the judge
 observed in recent hosted runs. An explicit model argument when regrading
 takes precedence over both settings.
