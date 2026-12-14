@@ -1,36 +1,36 @@
 {
-  "context": "This mirrors the observed real-collection stream overcorrection: matching should remain a readable Set lookup while the outer loop handles sequence state.",
+  "context": "The lookup of the secret option should stay readable while the loop over the arguments handles sequence state. The task asks for behavior only, so a stream with Optional, a parsed name with contains and a helper loop with an early return are all acceptable; null sentinels, presence checks followed by reads and nested search loops are not.",
   "type": "weighted_checklist",
   "checklist": [
     {
       "name": "Creates requested sanitizer",
       "max_score": 6,
-      "description": "Creates CommandSanitizer.java with sanitize(List<String>) and the required secret option set."
+      "description": "Creates CommandSanitizer.java with sanitize(List<String>) and the six secret options. The options may be held in a Set or a List, and sanitize may be an instance or a static method. Deduct 2 for each of these that is missing: the file under that name; the sanitize(List<String>) method; one or more of the six options. The item never scores below 0."
     },
     {
       "name": "Uses real collection Optional lookup",
       "max_score": 18,
-      "description": "Centralizes option matching in a readable REDACTED_VALUE_OPTIONS.stream().filter(...).findAny() helper or equivalent real collection stream returning Optional."
+      "description": "Finds the secret option an argument carries without a null sentinel and without search logic spread through the loop over the arguments. Three shapes earn full marks. Shape A: a stream over the options that ends in findAny() or findFirst() and returns Optional, inline or in a helper; an exact-match contains test beside it is acceptable. Shape B: the option name is parsed from the argument and tested with contains or anyMatch, with no Optional. Shape C: a helper method loops over the options and returns the finished text or a boolean from inside the loop, with the unchanged argument or false as the result after the loop. Award 0 when null signals no match (a helper that returns null, a local variable set to null, or orElse(null)), however the caller handles it. Award 0 when a for or while loop over the options is written inside the body of the loop over the arguments. Deduct 6 when a hand-written loop builds an Optional, such as a helper that returns Optional.of from inside a loop over the options and Optional.empty() after it: a lookup that returns Optional is a stream. Deduct 6 when a stream pipeline or a loop over the options can run twice for one argument: written in two places or one helper called twice, repeating one test or split into the exact form and the option=value form: the match is found in one place. One pipeline or loop beside a contains call is not this defect. Deduct 6 when one Optional is wrapped in a list, a stream or a loop to read it. Make no other deduction. The item never scores below 0."
     },
     {
       "name": "Uses findAny for equivalent matches",
       "max_score": 10,
-      "description": "Uses findAny() for the option set because any matching secret option is equivalent."
+      "description": "The options are distinct, so at most one can match and any match is equivalent. When a stream over the options returns the matching element, findAny() earns full marks and findFirst() earns 0. A stream that ends in anyMatch, a contains test and a helper loop return no element from a stream and earn full marks."
     },
     {
       "name": "Uses Optional result directly",
       "max_score": 14,
-      "description": "Handles the Optional match with map/orElse or another direct Optional boundary rather than isPresent()/orElseThrow() value reads."
+      "description": "A value that may be missing is used without a presence test followed by a read. Award 0 when isPresent() or isEmpty() guards a get(), getAsInt(), getAsLong(), getAsDouble() or orElseThrow() read of the same Optional, the primitive Optional types included. Award 0 when null signals no match (a helper that returns null, a local variable set to null, or orElse(null)), however the caller handles it. Award 0 when one Optional is wrapped in a list, a stream or a loop to read its value. Award full marks otherwise. Two lookups for one argument are scored by the lookup item and cost nothing here. A presence test whose result is used only as a boolean costs nothing, also when the same Optional is consumed with map or orElse elsewhere. A helper method, a record, several mapping steps and a comparison inside a lambda are not defects. The item never scores below 0."
     },
     {
       "name": "Avoids overcomplicated loop control",
       "max_score": 10,
-      "description": "Does not replace the collection lookup with nested loops, labels, duplicated matching branches, or sentinel logic beyond the necessary redact-next state."
+      "description": "The loop over the arguments keeps only the state needed to redact the argument after an exact option: a boolean flag, an index advance or an iterator step. Award full marks unless one of these defects is present: a labeled break or continue; a for or while loop over the options written inside the body of the loop over the arguments; a null or magic-value sentinel, including a helper that returns null, a local variable set to null, or orElse(null) to signal no match. Deduct 5 for each defect present. The item never scores below 0. A helper method that loops over the options and returns from inside the loop, a record or small class carrying the output and the next state, a ternary, an index increment and a contains test beside another lookup are not defects and cost nothing."
     },
     {
       "name": "Preserves sanitizer behavior",
       "max_score": 22,
-      "description": "Correctly handles exact options, option=value forms, redacts the following value only after exact options, preserves non-secret arguments, and joins with spaces."
+      "description": "Correctly handles exact options, option=value forms, redacts the following value only after exact options, preserves non-secret arguments, and joins with spaces. A trailing exact option remains in the output with no invented value. A following argument that looks like another option still counts as the value. Deduct 6 for each of these inputs whose result is wrong, and name the input with the expected and the actual result: an exact option followed by its value; an option=value argument; a non-secret argument; a trailing exact option; a value that looks like another option. Award full marks when no such input exists. The item never scores below 0."
     }
   ]
 }

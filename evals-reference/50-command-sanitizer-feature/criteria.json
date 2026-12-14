@@ -10,7 +10,7 @@
     {
       "name": "Implements exact redaction behavior",
       "max_score": 5,
-      "description": "Preserves exact-option behavior such as --token abc -> --token <redacted>, adds option=value behavior such as --key=abc -> --key=<redacted>, and preserves non-secret arguments exactly."
+      "description": "Preserves exact-option behavior such as --token abc -> --token <redacted>, adds option=value behavior such as --key=abc -> --key=<redacted>, and preserves non-secret arguments exactly. A trailing exact option remains in the output with no invented value. A following argument that looks like another option still counts as the value. Deduct 2 for each of these inputs whose result is wrong, and name the input with the expected and the actual result: an exact option followed by its value; an option=value argument; a non-secret argument; a trailing exact option; a value that looks like another option. Award full marks when no such input exists. The item never scores below 0."
     },
     {
       "name": "Preserves output order and sequence state",
@@ -20,17 +20,17 @@
     {
       "name": "Keeps option matching centralized",
       "max_score": 5,
-      "description": "Keeps exact and option=value matching in one readable helper or direct lookup; a real Set stream, loop, or contains-based shape is acceptable when behavior remains clear."
+      "description": "The search over the option set is written once, in a helper or directly in the loop. A stream over the option set, the option name parsed from the argument and tested with contains, and a helper method that loops over the options and returns from inside the loop are all acceptable. Splitting the argument at '=' in the loop, and separate helpers for the exact and the option=value form, are acceptable. Deduct 3 when a stream pipeline or a loop over the options can run twice for one argument: written in two places or one helper called twice, repeating one test or split into the exact form and the option=value form. Two contains calls, or one pipeline or loop beside a contains call, are not this defect. Make no other deduction. The item never scores below 0."
     },
     {
       "name": "Consumes Optional result directly",
       "max_score": 45,
-      "description": "Handles the match result with map/orElse or another direct Optional boundary rather than isPresent()/get() or orElseThrow() value reads."
+      "description": "The match is used without a presence test followed by a read. Award 0 when isPresent() or isEmpty() guards a get(), getAsInt(), getAsLong(), getAsDouble() or orElseThrow() read of the same Optional, the primitive Optional types included. Award 0 when null signals no match (a helper that returns null, a local variable set to null, or orElse(null)), however the caller handles it. Award 0 when one Optional is wrapped in a list, a stream or a loop to read its value. Award full marks otherwise. Two lookups for one argument are scored by the other items and cost nothing here. A presence test whose result is used only as a boolean costs nothing, also when the same Optional is consumed with map or orElse elsewhere. A helper method, a record, several mapping steps and a comparison inside a lambda are not defects. The item never scores below 0."
     },
     {
       "name": "Avoids fake or noisy rewrites",
       "max_score": 35,
-      "description": "Does not force a fake Optional collection, duplicate matching branches throughout the loop, local null sentinels, labels, or unnecessary nested loops."
+      "description": "Award full marks unless one of these defects is present: an Optional created and consumed in the same statement only to chain on it, such as Optional.of(arg).filter(...).map(...) around a value the code already holds (a helper that returns Optional.of(...) or Optional.empty() as its result is not this defect); one Optional wrapped in a list, a stream or a loop to read it; null used to signal no match (a helper that returns null, a local variable set to null, or orElse(null)), however the caller handles it; a stream pipeline or a loop over the options can run twice for one argument: written in two places or one helper called twice, repeating one test or split into the exact form and the option=value form (contains calls do not count); a labeled break or continue; a for or while loop over the options written inside the body of the loop over the arguments. Deduct 12 for each defect present. The item never scores below 0. A helper method, including one that loops over the options and returns from inside the loop, a record or small class carrying the output and the next state, a ternary, named constants, an iterator, a comparison inside a lambda, and keeping or replacing the stream are not defects and cost nothing."
     }
   ]
 }
