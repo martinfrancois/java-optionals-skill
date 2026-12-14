@@ -25,7 +25,7 @@
     {
       "name": "Limits plain branch to prompt boundary",
       "max_score": 20,
-      "description": "Uses a narrow explicit branch only at the checked prompt boundary, not as general Optional value-read control flow."
+      "description": "The method has one explicit branch on an Optional, and that branch guards the checked prompt. Award full marks when the two option values are combined first, one isEmpty() or isPresent() test decides whether to prompt, and the present value is read once with get() or orElseThrow(). Award 0 when two or more presence checks each guard a value read, such as one isPresent() and get() block for each option. A single null check that guards the prompt after orElse(null) costs nothing here, because the null workaround item scores it. A comment on the branch and an added test file are not defects and cost nothing."
     },
     {
       "name": "Avoids helper or dependency overreach",

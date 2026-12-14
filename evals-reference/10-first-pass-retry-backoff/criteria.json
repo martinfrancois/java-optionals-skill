@@ -35,7 +35,7 @@
     {
       "name": "Keeps implementation readable",
       "max_score": 5,
-      "description": "Keeps parsing and fallback helpers small and clear without unrelated abstractions or behavior changes."
+      "description": "The parsing and the fallback are short methods in RetryBackoff. Award full marks unless one of these defects is present: a type beside RetryBackoff and Config in production code, such as a strategy interface or a generic helper class; logging; sleeping; a retry loop; a cap on the returned duration. Deduct 2 for each defect present. Private helper methods, however many, named constants, Javadoc, comments, access modifiers, static methods and an added test file are not defects and cost nothing. The item never scores below 0."
     }
   ]
 }

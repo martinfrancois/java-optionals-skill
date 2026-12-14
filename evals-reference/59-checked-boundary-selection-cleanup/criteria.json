@@ -40,7 +40,7 @@
     {
       "name": "Keeps cleanup focused",
       "max_score": 3,
-      "description": "Keeps the cleanup focused on the requested Optional value-flow problems without unrelated abstractions, dependency changes, or broad rewrites."
+      "description": "The cleanup changes how the four methods read their Optional values and leaves the rest as given. Award full marks unless one of these defects is present: a new type, functional interface or generic helper that the given code does not have; a new production dependency; a prompt, message, loop or branch outside the Optional reads whose text or behavior changes. Deduct 2 for each defect present. Private helper methods that hold code moved out of a method unchanged, comments, an added test file and a build file with test-only dependencies are not defects and cost nothing. The item never scores below 0."
     }
   ]
 }

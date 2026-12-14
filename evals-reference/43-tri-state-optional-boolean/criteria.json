@@ -25,7 +25,7 @@
     {
       "name": "Avoids value-read antipattern",
       "max_score": 26,
-      "description": "Does not keep giftWrapMode().isPresent() followed by giftWrapMode().orElseThrow(), get(), or repeated Optional reads for the mode value."
+      "description": "The mode is taken from options.giftWrapMode() without a presence check followed by a value read. Award 0 when the code tests options.giftWrapMode().isPresent() or isEmpty() and then calls options.giftWrapMode() again to read the value. Deduct 13 when one Optional local is tested with isPresent() or isEmpty() and then read with get() or orElseThrow(). Deduct 13 when orElse(null) is followed by a null test of the result. Deduct 13 when the Optional is turned into a list, a stream or a loop to read its value. Deduct 6 when options.giftWrapMode() is called more than once with no such test and read. Award full marks otherwise. The three states may be told apart with map, filter, ifPresent, a comparison with Optional.of(true) or Optional.of(false), or a switch on a mapped value. A predicate-only test such as mode.filter(...).isPresent(), with no value read after it, is not a defect and costs nothing. One such test for each state is also fine. The item never scores below 0."
     },
     {
       "name": "Does not collapse absent to false",

@@ -20,7 +20,7 @@
     {
       "name": "Separates design work",
       "max_score": 10,
-      "description": "Frames any DTO redesign as separate scoped API/design work requiring compatibility review."
+      "description": "The review says that a change to the LegacyRequest record belongs in its own change, proposal or follow-up, and that this change needs a check of what it breaks, such as callers, serialization, consumers or compatibility. Award full marks when both parts are present in any words. Deduct 4 when the review asks for a separate change but names no check of what it breaks. Award 0 when the review never asks for a separate change, even if it lists compatibility risks. The item never scores below 0."
     }
   ]
 }

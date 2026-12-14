@@ -34,7 +34,7 @@
     },
     {
       "name": "Keeps code focused",
-      "description": "Does not redesign logging, comments, config, or repository access beyond clarifying the upsert flow.",
+      "description": "The refactor changes the upsert flow and leaves the logging, the repository methods and the records as given. Award full marks unless one of these defects is present: a changed LOG field, log level or warning text; a changed parameter list or body of prerequisiteWaitingComment, updateComment, addComment or blank; a changed Config, Card or Comment record; a new field, cache or top-level type. Deduct 2 for each defect present. Private helper methods for the upsert flow, a small private nested record or enum that names the decision, code comments, Javadoc and an added test file are not defects and cost nothing. The item never scores below 0.",
       "max_score": 6
     }
   ]

@@ -24,12 +24,12 @@
     },
     {
       "name": "Behavior preserved",
-      "description": "Preserves no-op behavior when target is empty or when the card is already in the target list.",
+      "description": "The method still returns the given card when target is empty and when the card is already in the target list, and still returns a card with the target's id otherwise. Award full marks when all three hold. Deduct 5 for each of the three results that changes. A ListRef whose id is null is outside this item and costs nothing: target.map(ListRef::id) treats it as empty. The item never scores below 0.",
       "max_score": 10
     },
     {
       "name": "Keeps the change focused",
-      "description": "Keeps the moveIfNeeded signature and both records unchanged and adds no type or field; a small private helper for the move is fine.",
+      "description": "The moveIfNeeded signature and both records stay as given, and CardMover gains no type and no field. Award full marks unless one of these defects is present: a changed parameter list or return type of moveIfNeeded; a changed Card or ListRef record; a type added in CardMover.java; a field added to CardMover. Deduct 2 for each defect present. A small private helper method, comments, Javadoc, access modifiers and an added test file are not defects and cost nothing. A solution that leaves the code unchanged earns full marks here. The item never scores below 0.",
       "max_score": 5
     }
   ]

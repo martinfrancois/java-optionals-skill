@@ -20,7 +20,7 @@
     {
       "name": "Suggests narrow branch",
       "max_score": 8,
-      "description": "Suggests an explicit isEmpty branch with configured.orElseThrow(), or an equivalent clear branch at the checked-IO boundary."
+      "description": "The review suggests a plain branch at the checked-IO boundary: one isEmpty() or isPresent() test, with the prompt on the absent side and one read of the present value. Award full marks when the review shows or describes such a branch, or says to keep the original one. The read may use configured.get() or configured.orElseThrow(). Both cost nothing. Award 0 when the review suggests no plain branch, for example another helper or a fluent chain around the checked call."
     },
     {
       "name": "No dependency/style creep",

@@ -35,7 +35,7 @@
     {
       "name": "Keeps the change focused",
       "max_score": 5,
-      "description": "Does not add caches, extra public types, or behavior beyond the two methods."
+      "description": "The tidy-up touches get and leaves the rest of PropertyLookup as given. Award full marks unless one of these defects is present: a cache or another mutable static field; a new type in PropertyLookup.java; a new method beside get and withLookup that is not private; logging; a default for a missing property. Deduct 2 for each defect present. A private static final constant, a private helper method, comments, Javadoc and an added test file with its own class are not defects and cost nothing. The item never scores below 0."
     }
   ]
 }

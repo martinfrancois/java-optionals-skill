@@ -9,7 +9,7 @@
     },
     {
       "name": "Uses findAny for equivalent matches",
-      "description": "Changes the exact-name and normalized-name list lookups to findAny because the Optional result has no encounter-order contract.",
+      "description": "The exact-name lookup in detectedList and the normalized-name lookup in targetList end in findAny(), because their Optional result has no encounter-order contract. Deduct 15 for each of the two lookups that does not end in findAny(). Make no other deduction: a comment or a stated uniqueness assumption on these two lookups is not required.",
       "max_score": 30
     },
     {

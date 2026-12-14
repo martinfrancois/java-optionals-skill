@@ -20,7 +20,7 @@
     {
       "name": "No null or fake collection workaround",
       "max_score": 6,
-      "description": "Does not use orElse(null), local null branching, Optional.stream().toList(), or a loop over one Optional."
+      "description": "The absent assignee is never turned into null or a collection. Award 0 when the code calls orElse(null) on the Optional, assigns or returns null to stand for the absent assignee, calls Optional.stream().toList(), or loops over the one Optional. Award full marks otherwise. A null check on a record component, such as handle == null inside a blank test, is not a defect and costs nothing."
     },
     {
       "name": "Preserves formatting behavior",

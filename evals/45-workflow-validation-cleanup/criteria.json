@@ -9,7 +9,7 @@
     },
     {
       "name": "Uses Optional as validation boundary",
-      "description": "Uses boardId(yaml).map(...).orElseGet(...) and serverPort(yaml).map(...).orElseGet(...) or an equivalent direct Optional boundary for validation.",
+      "description": "Each configured value is consumed through value-binding Optional calls. Award full marks when boardId(yaml) and serverPort(yaml) each feed map, flatMap, filter, or, orElseGet or ifPresentOrElse, and the missing-value warning comes from the absent side of that chain. Deduct 16 for each of the two values that is read another way: a test with isPresent() or isEmpty() followed by get() or orElseThrow(), orElse(null), or a stream, list or loop over the one Optional. Make no other deduction. A nested Optional inside a helper, map(...).orElseGet(() -> Optional.of(...)), an or(...) chain in validate and several small private helpers are not defects and cost nothing. The item never scores below 0.",
       "max_score": 37
     },
     {
@@ -24,7 +24,7 @@
     },
     {
       "name": "Keeps readable helpers",
-      "description": "Extracts or uses clear helper methods for board-id validation and server-port validation, rather than embedding repeated warning construction and value reads in one long method.",
+      "description": "The board-id check and the server-port check each sit in their own helper method or their own short Optional chain, so validate reads as two steps. Award full marks unless one of these defects is present: validate builds all four warning messages inline in its own body; the text of one warning message is written out in two places. Deduct 2 for each defect present. The number of private helpers, a helper that returns Optional, a nested Optional inside a helper, comments and an added test file are not defects and cost nothing. The item never scores below 0.",
       "max_score": 5
     },
     {
