@@ -267,9 +267,21 @@ def download(run_id, solution_id, root):
     return target
 
 
+def plain_path(out, *parts):
+    """Return out joined with parts. Stop when an existing directory on the way is a symlink."""
+    # A linked directory in a reused --out could send downloads or staged runs anywhere.
+    path = out
+    for part in parts:
+        path = path / part
+        if path.is_symlink():
+            sys.exit(f"{path} is a symlink. Remove it or choose another --out.")
+    return path
+
+
 def next_run_dir(parent):
     number = 1
-    while (parent / f"run-{number}").exists():
+    # A dangling symlink does not exist, but staging into it would follow the link.
+    while os.path.lexists(parent / f"run-{number}"):
         number += 1
     return parent / f"run-{number}"
 
@@ -283,7 +295,7 @@ def stage(source, run_dir):
 
 
 def prepare(solutions, run_id, out, repeats):
-    downloads = out / "solutions"
+    downloads = plain_path(out, "solutions")
     downloads.mkdir(exist_ok=True)
     for solution in solutions:
         try:
@@ -292,7 +304,7 @@ def prepare(solutions, run_id, out, repeats):
             solution.failures.append(str(error))
             continue
         for _ in range(repeats):
-            run_dir = next_run_dir(out / solution.arm / solution.folder)
+            run_dir = next_run_dir(plain_path(out, solution.arm, solution.folder))
             stage(source, run_dir)
             solution.run_dirs.append(run_dir)
 
