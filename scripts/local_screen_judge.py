@@ -139,10 +139,38 @@ def graded_file(path, work):
     return visible_file(path, work) and path.stat().st_size <= MAX_FILE_BYTES
 
 
+def read_solver(run_dir, *, summary=False):
+    status = run_dir / "solver.exit"
+    output = run_dir / "solver.json"
+    recorded = status.exists()
+    if recorded:
+        if status.read_bytes().strip() != b"0":
+            raise ValueError("solver failed or did not finish")
+    elif summary and not output.exists():
+        # Legacy exports sometimes contain just the assessment.
+        return {}
+    try:
+        solver = json.loads(output.read_text())
+    except (OSError, ValueError) as error:
+        raise ValueError("missing or invalid solver output") from error
+    if not isinstance(solver, dict):
+        raise ValueError("invalid solver response")
+    if recorded and (solver.get("type", "result") != "result" or not isinstance(solver.get("result"), str)):
+        raise ValueError("missing completed solver result")
+    if (solver.get("is_error", False) is not False or solver.get("success", True) is not True
+            or solver.get("subtype", "success") != "success"
+            or solver.get("status", "success") not in ("success", "succeeded", "completed", "ok")
+            or solver.get("type") in ("error", "failed", "failure")
+            or solver.get("error") or solver.get("errors")):
+        raise ValueError("solver did not report a successful result")
+    return solver
+
+
 def summarize(out):
     groups = defaultdict(list)
     for path in sorted(out.glob("*/run-*/assessment.json")):
         try:
+            read_solver(path.parent, summary=True)
             saved = json.loads(path.read_text())
             if not isinstance(saved, dict) or not isinstance(saved.get("solverModel", {}), dict):
                 raise ValueError("invalid assessment or model metadata")
@@ -181,7 +209,10 @@ scenario_dir = Path(sys.argv[1]).resolve()
 run_dir = Path(sys.argv[2]).resolve()
 judge_model = select_judge(sys.argv[3] if len(sys.argv) > 3 else "")
 variant = sys.argv[4] if len(sys.argv) > 4 else "local"
-solver = json.loads((run_dir / "solver.json").read_text())
+try:
+    solver = read_solver(run_dir)
+except (OSError, ValueError) as error:
+    sys.exit(f"Skipping judge: {error}")
 work = run_dir / "work"
 key_file = Path(os.environ.get("DEEPSEEK_API_KEY_FILE", Path.home() / "deepseek-api-key"))
 secret = key_file.read_text().strip() if key_file.is_file() else ""
@@ -251,7 +282,7 @@ def ask_judge() -> tuple:
             input=prompt, capture_output=True, text=True, cwd=judge_cwd, check=False,
         )
     if out.returncode != 0:
-        sys.exit(f"judge failed: {out.stderr[-500:]}")
+        sys.exit(f"judge exited with status {out.returncode}")
     response = json.loads(out.stdout)
     if not isinstance(response, dict) or not isinstance(response.get("result"), str) or response.get("is_error"):
         raise ValueError("missing judge result")
