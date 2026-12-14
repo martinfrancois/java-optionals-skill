@@ -99,6 +99,8 @@ loop, an `orElse(null)` branch, or a generic unwrapping helper.
      ```java
      return new LegacyTicket(id, note.orElse(null));   // LegacyTicket.note() is null when absent
      ```
+   - Explain the Java behavior. Don't cite this skill, a rule, a checklist, or a scan as the
+     reason for a finding.
 8. Verify each changed branch. Run focused tests or trace present/absent/fallback cases. Confirm
    return values, exceptions, prompts, side effects, laziness, output, and branch order. Run the
    Hard Stops marker scan; fix relevant hits and re-scan.

@@ -10,4 +10,6 @@ When Java code you write looks something up in a collection and may find nothing
   match or any match would do. End it in `findFirst()` only when the first match of an ordered
   source must win.
 
-Use the `java-optionals` skill for everything else about `Optional`.
+Use the `java-optionals` skill for everything else about `Optional`. In a review, explain the
+Java behavior behind a finding; don't cite these rules, the skill, a checklist, or a scan as its
+reason.
