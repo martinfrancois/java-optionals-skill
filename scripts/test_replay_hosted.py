@@ -252,10 +252,13 @@ class ReplayHostedTest(unittest.TestCase):
         result = self.replay("--scenario", "alpha", "--arm", "baseline")
         self.assertIn("alpha baseline a1: hosted 100, local 100", result.stdout.splitlines())
 
-    def test_a_changed_rubric_context_warns(self):
+    def test_a_changed_rubric_context_warns_that_the_local_judge_ignores_it(self):
         self.change_report(lambda scenarios: scenarios["alpha"]["rubric"].update(context="Older context."))
         result = self.replay("--scenario", "alpha", "--arm", "skill")
-        self.assertIn("Warning: alpha: criteria.json differs", result.stdout)
+        self.assertIn("Warning: alpha: the context in criteria.json differs from the rubric of the hosted run."
+                      " The local judge does not read the context, so this change leaves the judge prompt as it was.",
+                      result.stdout.splitlines())
+        self.assertNotIn("Warning: alpha: criteria.json differs", result.stdout)
 
     def test_a_changed_maximum_shows_in_the_item_difference(self):
         def change(scenarios):

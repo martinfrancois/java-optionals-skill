@@ -58,9 +58,12 @@ grades differ. Use it in two cases:
 
 - Before changing a criterion. Edit `criteria.json`, then replay a run
   that used the old rubric to see how the edit grades real solutions.
-  The report warns for each scenario whose criteria differ from the
-  rubric stored in the run. It also warns when `task.md` differs from
-  the hosted task, because the solutions answered the hosted one.
+  The report warns for each scenario whose checklist differs from the
+  rubric stored in the run. A changed `context` gets its own warning.
+  The local judge does not read `context`, so an edit to it alone
+  leaves the judge prompt as it was. The report also warns when
+  `task.md` differs from the hosted task, because the solutions
+  answered the hosted one.
 - After Tessl changes its judge model. Replay a run graded by the old
   judge with `--judge` set to the new one to see which items the new
   judge reads differently.
