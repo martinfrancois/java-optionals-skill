@@ -381,8 +381,9 @@ def matched_scores(solution):
 
 
 def summary_line(scenario, arm, solutions, repeats):
-    graded = [(solution.hosted, matched_scores(solution)) for solution in solutions if matched_scores(solution)]
-    left_out = sum(len(solution.grades) - len(matched_scores(solution)) for solution in solutions)
+    matched = [(solution, matched_scores(solution)) for solution in solutions]
+    graded = [(solution.hosted, scores) for solution, scores in matched if scores]
+    left_out = sum(len(solution.grades) - len(scores) for solution, scores in matched)
     if graded:
         # Every successful repeat counts as one local grade against the hosted one.
         gaps = [abs(hosted - score) for hosted, scores in graded for score in scores]
