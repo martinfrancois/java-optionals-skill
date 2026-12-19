@@ -10,7 +10,7 @@
     {
       "name": "Uses priority Optional boundaries",
       "max_score": 24,
-      "description": "Uses request optionals with or(() -> defaults...) or equivalent direct Optional priority boundaries for all selected values."
+      "description": "Each of the three selected values (githubMode, boardName, serverPort) is chosen through the Optionals themselves. These shapes earn full marks: request.x().or(() -> defaults.x()).orElse(literal); request.x().orElseGet(() -> defaults.x().orElse(literal)); a map on the request Optional followed by orElseGet with the defaults chain; and the same shapes with the validation as a filter, a map or a statement beside them. Nesting depth and the choice between or, orElseGet and orElse cost nothing: request.x().orElse(defaults.x().orElse(literal)) also earns full marks, because reading a record component and a literal does no work worth deferring. Deduct 8 for each of the three values that is chosen with isPresent(), isEmpty(), get(), orElse(null), a null check or a ternary on presence. Make no other deduction. The item never scores below 0."
     },
     {
       "name": "Removes repeated request value reads",

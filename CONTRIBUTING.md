@@ -81,6 +81,8 @@ already addresses, gets a comment and the `claim conflict` label.
 ├── evals/
 ├── evals-reference/
 ├── evals-regression/
+├── rules/
+│   └── java-optionals.md
 ├── scripts/
 ├── skills/java-optionals/
 │   ├── SKILL.md
@@ -103,6 +105,9 @@ already addresses, gets a comment and the `claim conflict` label.
 - `.github/ISSUE_TEMPLATE/` and `.github/pull_request_template.md` guide public issues and pull
   requests.
 - `skills/java-optionals/SKILL.md` is the runtime instruction file loaded by agents.
+- `rules/java-optionals.md` is the always-on rule. Tessl installs it into the agent's standing
+  instructions, so the agent reads it before it writes code. It only repeats rules that
+  `SKILL.md` states, so a change to one of those rules changes both files in the same commit.
 - `skills/java-optionals/agents/openai.yaml` provides display metadata.
 - `skills/java-optionals/references/hard-stops.md` lists replacement antipatterns and the final
   scan agents should run before finishing Optional cleanup.
@@ -244,7 +249,7 @@ history simple and use one clear commit for a focused pull request.
 
 ## Hosted Evals
 
-Hosted evals are useful when a change affects the skill behavior, benchmark scenarios, or README
+Hosted evals are useful when a change affects the skill or the rule, benchmark scenarios, or README
 score claims. They require Tessl authentication and a linked Tessl project.
 
 Use Tessl's default solver. Prefer `scripts/run_eval_suite.sh`; it runs from the plugin root,
@@ -339,8 +344,8 @@ is ready. A pure move between `evals/`, `evals-reference/`, and `evals-regressio
 hosted rerun when `task.md`, scoring criteria, and `capability.txt` are unchanged except for
 suite-placement metadata or numbering notes; run local validators and update suite totals instead.
 
-Runtime skill references must not contain eval inventories, expected answers, score rubrics, hosted
-run IDs, or benchmark claims. Put maintainer-only eval history in `docs/agents/`.
+Runtime skill references and the rule must not contain eval inventories, expected answers, score
+rubrics, hosted run IDs, or benchmark claims. Put maintainer-only eval history in `docs/agents/`.
 
 ## Benchmark Updates
 

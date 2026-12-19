@@ -137,6 +137,28 @@ class RuntimeReferenceOverlapTests(ValidatorTestCase):
         self.assertNotEqual(copied.returncode, 0)
         self.assertIn("overlaps runtime references too closely", copied.stderr)
 
+    def test_main_task_copying_the_always_on_rule_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_scenario(root, "evals", "01-natural", f"Tidy this lookup.\n\n{COPIED_EXAMPLE}")
+            rules = root / "rules"
+            rules.mkdir()
+            (rules / "java-optionals.md").write_text(f"# Rules\n\n{COPIED_EXAMPLE}\n", encoding="utf-8")
+            result = self.run_validator(root, root / "evals")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("overlaps runtime references too closely", result.stderr)
+
+    def test_answer_key_marker_in_the_always_on_rule_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_scenario(root, "evals", "01-natural", "Tidy this lookup.")
+            rules = root / "rules"
+            rules.mkdir()
+            (rules / "java-optionals.md").write_text("# Rules\n\nExpected: findAny()\n", encoding="utf-8")
+            result = self.run_validator(root, root / "evals")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("rules/java-optionals.md: runtime reference contains answer-key marker", result.stderr)
+
     def test_shipped_java_file_copying_runtime_reference_fails(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
