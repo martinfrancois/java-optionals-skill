@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.1.0](https://github.com/martinfrancois/java-optionals-skill/compare/v1.0.4...v1.1.0) (2026-12-19)
+
+
+### Features
+
+* **scripts:** count replay grades that had a helper call ([52f11d3](https://github.com/martinfrancois/java-optionals-skill/commit/52f11d36f326f092afa945336ce0a488df60586f))
+* **scripts:** replay a hosted run through the local judge ([72a3732](https://github.com/martinfrancois/java-optionals-skill/commit/72a37328d39b9a84f08bbae4171d000b1fb807ef))
+
+
+### Bug Fixes
+
+* **evals:** grade the sanitizer scenarios by listed defects ([8bbb2b8](https://github.com/martinfrancois/java-optionals-skill/commit/8bbb2b8fd67a8cc03de4140ae22677e36c0f4116)), closes [#188](https://github.com/martinfrancois/java-optionals-skill/issues/188)
+* **evals:** list the deductions for focus and readability items ([1beeb30](https://github.com/martinfrancois/java-optionals-skill/commit/1beeb309b89b1b8cd6ec48628692393e33871f11))
+* **scripts:** check the local solver revision before each run ([ba370fb](https://github.com/martinfrancois/java-optionals-skill/commit/ba370fb38d01c7f9eed71b67b25d967ecabec4d8)), closes [#183](https://github.com/martinfrancois/java-optionals-skill/issues/183)
+* **scripts:** compile standalone Java submissions before grading ([4a94de2](https://github.com/martinfrancois/java-optionals-skill/commit/4a94de2e0d1c759dfe84ccfccd594138d5c151d5)), closes [#188](https://github.com/martinfrancois/java-optionals-skill/issues/188)
+* **scripts:** match the local judge to hosted evaluations ([a6e2858](https://github.com/martinfrancois/java-optionals-skill/commit/a6e285819b8d14a52257c865f7035a263f169450)), closes [#183](https://github.com/martinfrancois/java-optionals-skill/issues/183)
+* **scripts:** pick the replayed scenario from the suite the run names ([38710e7](https://github.com/martinfrancois/java-optionals-skill/commit/38710e70bdeb90e2403101a6117be3b59d5e073a))
+* **scripts:** read the hosted judge from the run metadata ([8da2f12](https://github.com/martinfrancois/java-optionals-skill/commit/8da2f126711a13eb1df20c1095da3f611f0a2951)), closes [#183](https://github.com/martinfrancois/java-optionals-skill/issues/183)
+* **scripts:** refuse symlinks in a reused replay output directory ([e90e77d](https://github.com/martinfrancois/java-optionals-skill/commit/e90e77d6a81c3fbe486a7e730f2b836fde8e039d))
+* **scripts:** resolve the hosted judge per scored solution ([c3f6206](https://github.com/martinfrancois/java-optionals-skill/commit/c3f6206927642445c56c105e419abe2ab9fced01))
+* **scripts:** retire the previous grade right after the solver check ([aaea172](https://github.com/martinfrancois/java-optionals-skill/commit/aaea1727bc027f8175a6775b19da83b55cd97897))
+* **scripts:** save a fetched replay report under its run ID ([ccbff6b](https://github.com/martinfrancois/java-optionals-skill/commit/ccbff6b17049e557f4327c6e80fcc52e33c1bed4))
+* **scripts:** say that the local judge ignores a changed rubric context ([8efc178](https://github.com/martinfrancois/java-optionals-skill/commit/8efc178d84ffd6fbeb0aa9414bf2a41e3d8f37cb))
+* **scripts:** skip grading failed and incomplete solver runs ([ca6dcbf](https://github.com/martinfrancois/java-optionals-skill/commit/ca6dcbfca1be07f716c5b8c570ec055ead65bc81)), closes [#183](https://github.com/martinfrancois/java-optionals-skill/issues/183)
+* **scripts:** take the replay judge from the replayed solutions ([fd02982](https://github.com/martinfrancois/java-optionals-skill/commit/fd02982df33be6efee770907ee4b786c1ee6e0bb))
+* **scripts:** validate local grades and match hosted percentages ([62cc4a8](https://github.com/martinfrancois/java-optionals-skill/commit/62cc4a886caf6df757c508b9ae663ffcd3ed5dac)), closes [#183](https://github.com/martinfrancois/java-optionals-skill/issues/183)
+
 ## [1.0.4](https://github.com/martinfrancois/java-optionals-skill/compare/v1.0.3...v1.0.4) (2026-11-08)
 
 
