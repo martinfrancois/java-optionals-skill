@@ -566,6 +566,8 @@ def validate_cross_suite_duplicates(dirs: list[Path]) -> list[str]:
 
 
 RUNTIME_REFERENCES_ROOT = Path("skills/java-optionals/references")
+# Tessl installs rules/ into the agent's standing instructions, so the skill arm always reads it.
+RUNTIME_RULES_ROOT = Path("rules")
 RUNTIME_OVERLAP_SUITES = {"evals", "evals-reference"}
 RUNTIME_OVERLAP_RUN_WORDS = 8
 RUNTIME_OVERLAP_MIN_IDENTIFIERS = 4
@@ -605,6 +607,10 @@ class RuntimeReferenceOverlap:
         )
 
 
+def runtime_reference_files() -> list[Path]:
+    return sorted(RUNTIME_REFERENCES_ROOT.glob("*.md")) + sorted(RUNTIME_RULES_ROOT.glob("*.md"))
+
+
 def java_text_without_headers(paths: list[Path]) -> str:
     return JAVA_HEADER_LINE.sub("", "\n".join(path.read_text(encoding="utf-8") for path in paths))
 
@@ -613,12 +619,14 @@ def runtime_reference_overlaps(dirs: list[Path]) -> list[RuntimeReferenceOverlap
     """Measure how much of each main and reference scenario the runtime references already contain.
 
     The solver sees task.md and any Java files shipped with the scenario, so those are compared
-    against the references after import and package lines are removed. Regression scenarios may
-    overlap and are skipped, as are scenarios that only make sense with skill context.
+    against the references and the always-on rule after import and package lines are removed.
+    Regression scenarios may overlap and are skipped, as are scenarios that only make sense with
+    skill context.
     """
-    if not RUNTIME_REFERENCES_ROOT.exists():
+    runtime_files = runtime_reference_files()
+    if not runtime_files:
         return []
-    runtime_text = java_text_without_headers(sorted(RUNTIME_REFERENCES_ROOT.glob("*.md")))
+    runtime_text = java_text_without_headers(runtime_files)
     runtime_identifiers = domain_identifiers(runtime_text)
     runtime_runs = ngrams(normalized_words(runtime_text), RUNTIME_OVERLAP_RUN_WORDS)
 
@@ -687,10 +695,7 @@ def validate_scenario_path_references() -> list[str]:
 
 def validate_runtime_references() -> list[str]:
     failures: list[str] = []
-    root = Path("skills/java-optionals/references")
-    if not root.exists():
-        return failures
-    for path in sorted(root.glob("*.md")):
+    for path in runtime_reference_files():
         text = path.read_text(encoding="utf-8")
         for marker in ANSWER_KEY_MARKERS:
             if marker.lower() in text.lower():

@@ -258,6 +258,79 @@ can land under it two ways: `37` swings between 54 and 100 unaided, and a `56` s
 more than 10 points for the same helper shape, as the local judge did, takes the suite to 2x or
 below.
 
+## The constant-selection example moved to another domain (2026-11-08)
+
+`SKILL.md` workflow step 1 showed `promoCode.isPresent() ? Shipping.EXPRESS : Shipping.STANDARD`
+becoming `promoCode.map(code -> Shipping.EXPRESS).orElse(Shipping.STANDARD)`, then the rule that a
+present branch that also does something before returning its value stays a plain `if`. That was
+`51`'s starting ternary and its 35-point answer with renamed identifiers. The overlap check reads
+only `references/`, not `SKILL.md`, so it never flagged this.
+
+The example now shows an `if`/`else` that assigns one of two `Duration` constants, `PROXY_TIMEOUT`
+or `DIRECT_TIMEOUT`, from `proxy.isPresent()`. The side-effect rule now says "also does other
+work" instead of "before returning its value", because the example assigns instead of returning.
+martinfrancois chose this rewrite over moving `51` to reference, so `51` stays in main. Its task,
+criteria, and capability text are unchanged.
+
+One overlap remained. Any code example of this rule ends in `map(ignored -> A).orElse(B)`, which is
+`51`'s answer whatever the names. The side-effect sentence names logging, close to `51`'s audit
+call, but it is a one-line prose rule, which `docs/agents/evals.md` exempts. The runs above measured
+the old text; #183 tracks the hosted runs on the new one.
+
+## 51 with a code example and with a prose rule (2026-11-09)
+
+The overlap rule did not say whether the `Duration` example still counted as `51`'s answer, so `51`
+ran with the skill only, eight times on each text, on the branch of #181 before its rebase onto
+1.0.4. The two texts differed only in step 1. The skill was activated in every run.
+
+| `SKILL.md` step 1 | Runs | Scores | Total |
+| --- | --- | --- | --- |
+| `Duration` code example | `01a1be5a-5750-77d1-9b6e-e1c2577c2c42` (3), `01a1be5f-fddd-747f-bcaa-ad68a5e16088` (5) | 100 in all | 800 of 800 |
+| Prose rule only | `01a1be59-e75f-7312-bb98-7c3a1b1e24bb` (3), `01a1be5f-f087-720e-a834-84b0dfa6a174` (5) | 100 in seven, 98 in one | 798 of 800 |
+
+The 98 lost two points on "Avoids Optional antipatterns" for a private `choiceFor` helper that picks
+the enum. Every answer item scored full on both texts. The rule martinfrancois set for this case
+keeps the code example only if `51` scores no higher with it, and 800 is higher than 798, so
+`SKILL.md` now states the rule in prose: map any present value to the first constant and take the
+second with `orElse`. The difference is one run in eight, so it is thin evidence either way; the
+main run of #183 shows whether `51` holds 100 on the prose text.
+
+`docs/agents/evals.md` now counts `SKILL.md` examples in the overlap rule, so a hand comparison
+with its examples covered the other main scenarios. `37` shares the `map`, `flatMap` to a parser
+chain of step 2, but its task specifies a `server_port` lookup in a front-matter map that no
+example shows. `45`, `55`, and `57` match only prose rules: bind once, `ifPresentOrElse` at a
+side-effect boundary, and the empty guard of step 6, whose prompt boundary none of them has.
+
+## Main on the prose constant-selection rule (2026-11-09)
+
+The hosted checks of #183 ran on the final text of #181 (`SKILL.md` step 1 in prose, section 1a
+of the examples in the employee domain). The skill was activated in every with-skill cell.
+
+The skill review with `--threshold 100` scored 97 and 91 in two forced runs on this text whose
+IDs weren't saved, then 100 in `01a1bea3-213c-7085-8b16-26ce85065c2c` and 95 in
+`01a1bea5-2c74-7779-bf2b-545bdb7c2f5c`. A forced review of the released 1.0.4 text, which its
+publish scored 100, rolled 97 the same day. One text scoring 91 and 100 is judge spread.
+
+| Scenario | Baseline | With skill |
+| --- | --- | --- |
+| `37-implement-frontmatter-port` | 75 | 100 |
+| `45-workflow-validation-cleanup` | 47 | 100 |
+| `51-presence-selects-enum-value` | 39 | 100 |
+| `55-side-effecting-ifpresentorelse-lookup` | 35 | 100 |
+| `56-optional-helper-trigger-lifecycle-refactor` | 42 | 100 |
+| `57-catalog-validation-bound-once` | 50 | 100 |
+
+Run `01a1be6f-57e2-76dd-9fea-a9917e1ef0aa`: 288 without the skill against 600 with it, about 2.08x.
+The 1.0.4 publish run `01a1be54-4f72-73a4-b2dd-3e87ebef0520` had scored 295 against 600 on the
+released text. `37` scored 75 unaided this time. Its hosted baselines are now 60, 54, 59, 55, 100,
+and 75, so it still fails unaided more often than not and stays, as decided above. The composition
+check from java-functional-style-skill `a44d37f` scored all six 100 in
+`01a1be6f-db00-7447-ae94-af3cbd3f3be2`; `37` activated only java-optionals there, and its isolated
+rerun `01a1be81-04cb-7460-b3a1-0dad4305bf50` scored 100 with both skills activated.
+
+`51`'s answer whatever the names. A prose-only rule is the step left if that still counts. The
+runs above measured the old text; #183 tracks the hosted runs on the new one.
+
 ## Items reworded for the Sonnet 5.5 judge (2026-12-14)
 
 Tessl's judge changed from Sonnet 4.6 to Sonnet 5.5, which takes points on open-ended items for
@@ -277,3 +350,45 @@ regraded by Sonnet 5.5 on the new wording, twice without the skill and four time
 
 These are local regrades of one run, not a hosted benchmark. The next hosted main run decides the
 published numbers.
+
+## Main with the always-on rule (2026-12-14)
+
+Hosted main runs of 2026-12-14, both arms, on the reworded checklists. The runtime text changed
+between them, so each row says which one it ran on; `evals-reference/NUMBERING.md` explains the
+rule file and its wordings. The skill was activated in every with-skill cell.
+
+| Run | Runtime text | Without skill | With skill | Lift |
+| --- | --- | --- | --- | --- |
+| `01a27641-3bd2-70d8-97a2-501aefdecea7` | #181 and the rule, first wording | 271 | 600 | 2.21x |
+| `01a2764d-f8bb-7411-805d-4ac7ccfbb8a6` | the same, step 2 trimmed | 260 | 587 | 2.26x |
+| `01a27657-8935-77cd-bb87-fdd8a1dbade8` | the rule with its exceptions spelled out | 296 | 536 | 1.81x |
+| `01a27660-af64-72e7-b4c3-d126adfda5cb` | the two-rule file | 280 | 600 | 2.14x |
+
+Per scenario, without the skill and with it:
+
+| Scenario | First wording | Step 2 trimmed | Exceptions spelled out | Two rules |
+| --- | --- | --- | --- | --- |
+| `37-implement-frontmatter-port` | 60, 100 | 52, 100 | 64, 100 | 60, 100 |
+| `45-workflow-validation-cleanup` | 40, 100 | 33, 100 | 53, 92 | 40, 100 |
+| `51-presence-selects-enum-value` | 28, 100 | 32, 87 | 36, 100 | 22, 100 |
+| `55-side-effecting-ifpresentorelse-lookup` | 35, 100 | 35, 100 | 35, 100 | 35, 100 |
+| `56-optional-helper-trigger-lifecycle-refactor` | 42, 100 | 42, 100 | 42, 44 | 57, 100 |
+| `57-catalog-validation-bound-once` | 66, 100 | 66, 100 | 66, 100 | 66, 100 |
+
+The 87 of `51` is the private helper that picks the enum, the shape that cost 2 points in one of
+eight runs on 2026-11-09. The Sonnet 5.5 judge takes 9 points for the helper and 4 for a
+condition that compares its result. `51`'s two items are not pinned, so the size of that
+deduction is the judge's.
+
+Step 2 of `SKILL.md` lost its sentence on what `map` and `flatMap` are for: the Tessl review
+scored the text 97 with it twice (`01a27640-b172-74d8-b918-203fd7469c63`,
+`01a27643-b259-755d-8650-1555d4c88b37`, the second forced) and 100 without it
+(`01a27648-cdc6-73ee-84cf-01d3174892b6`). The final text, with the step 7 sentence on explaining
+Java behavior, scored 100 in `01a2768a-bcc9-70f4-b16f-932378f38860`.
+
+The main run on that final text, `01a2768c-dc7e-7075-b16e-2f6eb33ef4e3`, did not finish: 7 of its
+12 cells failed in the solver with `unrecognized_model`, and Tessl's usage report showed
+`blocked: true` at 5,080 credits while the run was under way. The cells that finished are `37`
+(56 without, 100 with), `51` (28 without, 100 with) and `57` without the skill (66). The
+published numbers stay those of the last complete run on a released text until a full main run
+on the final text exists. #183 lists the commands.

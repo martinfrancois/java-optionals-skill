@@ -8,6 +8,10 @@ Use this when naming the repository, skill, package, workspace, or public source
 
 - Repository name: `java-optionals-skill`.
 - Skill name: `java-optionals`.
+- Runtime skill path: `skills/java-optionals/SKILL.md`.
+- Always-on rule path: `rules/java-optionals.md`. Tessl installs it into the agent's standing
+  instructions. The runtime bundle is `skills/java-optionals/` plus `rules/`; a change to either
+  is a runtime change.
 - Tessl package name: `martinfrancois/java-optionals`.
 - Tessl workspace: `martinfrancois`.
 - The GitHub repository is public. Keep public docs free of private paths, local transcript paths,

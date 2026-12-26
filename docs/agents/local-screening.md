@@ -46,8 +46,9 @@ takes precedence over both settings.
 Check the reported model in the summary. An alias, an unknown model or
 a secondary call makes exact attribution harder. The screen summary
 separates those records. Even the same judge can give different marks. The local
-solver runs in restricted mode and receives the installed skill directly.
-Tessl supplies its own harness, activation instructions and grading prompt.
+solver runs in restricted mode and receives the installed skill and rule
+directly. Tessl supplies its own harness, activation instructions and grading
+prompt.
 
 ## Replay a hosted run
 
@@ -140,7 +141,7 @@ versions.
 # baseline arm, no skill: the arm that decides suite placement
 scripts/local_screen.sh -n 2 -p 4 evals-reference/<scenario>
 
-# with the skill from the working tree copied into the agent's .claude/skills/
+# with the skill and the rule from the working tree installed in the work directory
 scripts/local_screen.sh -m skill -n 2 -p 4 evals/*/ evals-reference/*/
 
 # more runs for a scenario whose two runs disagree
@@ -153,9 +154,11 @@ scripts/local_screen.sh --summary -m skill
 
 What one run does:
 
-1. Creates an empty work directory and passes the scenario's `task.md` as the prompt (skill mode
-   also copies `skills/java-optionals` into `.claude/skills/` of that directory and prefixes the
-   prompt with one line asking the agent to use it). An existing run directory is never deleted;
+1. Creates an empty work directory and passes the scenario's `task.md` as the prompt. Skill mode
+   also copies `skills/java-optionals` into `.claude/skills/` of that directory, writes
+   `rules/*.md` into its `CLAUDE.md` (Claude Code reads its standing instructions there, as it
+   reads the rule Tessl installs from `rules/`), and prefixes the prompt with one line asking the
+   agent to use the skill. Baseline mode gets neither. An existing run directory is never deleted;
    rerun with `-s` and new run numbers.
 2. Runs `claude -p --model deepseek-flash` with `ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic`
    and the key from the file, `--max-turns 40`, a 15-minute timeout, JSON output saved as
@@ -176,16 +179,17 @@ What one run does:
    generated class. Successful checks add `+javac17` to the scorer version.
    Leave this field out for snippets and projects with dependencies.
 4. Calls `scripts/local_screen_judge.py`, which sends the task, the checklist from `criteria.json`,
-   the files the agent wrote (skipping symlinks, `.class` files, `.git/`, `.claude/`, and files over
-   60,000 bytes, with the API key redacted if the agent copied it anywhere) to the judge. The judge
-   runs from an empty directory with `--setting-sources local` and auto-memory off, so your own
-   `CLAUDE.md`, the project's, and your saved memories stay out of the grading, as they stay out of
-   Tessl's; it still uses your regular Claude login. It saves the item scores as `assessment.json`
-   in the same shape as one Tessl solution, with the percentage in `score`. The agent's final
-   message is left out, because Tessl's judge grades only the files: a task that asks for an
-   explanation is only satisfied by an explanation in a file. Set `LOCAL_SCREEN_JUDGE_MESSAGE=1` to
-   include the message when comparing with an older run. The console shows the total and one `lost`
-   line per item that lost points, with the judge's reason.
+   the files the agent wrote (skipping symlinks, `.class` files, `.git/`, `.claude/`, the
+   top-level `CLAUDE.md` that holds the rule, and files over 60,000 bytes, with the API key
+   redacted if the agent copied it anywhere) to the judge. The judge runs from an empty directory
+   with `--setting-sources local` and auto-memory off, so your own `CLAUDE.md`, the project's, and
+   your saved memories stay out of the grading, as they stay out of Tessl's; it still uses your
+   regular Claude login. It saves the item scores as `assessment.json` in the same shape as one
+   Tessl solution, with the percentage in `score`. The agent's final message is left out, because
+   Tessl's judge grades only the files: a task that asks for an explanation is only satisfied by
+   an explanation in a file. Set `LOCAL_SCREEN_JUDGE_MESSAGE=1` to include the message when
+   comparing with an older run. The console shows the total and one `lost` line per item that lost
+   points, with the judge's reason.
 
 ## Check the local score
 

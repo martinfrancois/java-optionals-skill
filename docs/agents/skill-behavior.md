@@ -2,8 +2,8 @@
 
 ## Scope
 
-Use this when editing `skills/java-optionals/SKILL.md`, skill metadata, install guidance, or
-auto-selection wording.
+Use this when editing `skills/java-optionals/SKILL.md`, `rules/java-optionals.md`, skill metadata,
+install guidance, or auto-selection wording.
 
 ## Rules
 
@@ -13,6 +13,16 @@ auto-selection wording.
   be `null`, fallback/default values, and code where a value may or may not exist.
 - Skill guidance must start by detecting the project Java baseline before selecting Optional,
   primitive Optional, stream, collector, record, or collection APIs.
+- `rules/java-optionals.md` is for the solver that already has the skill loaded. In 16 of 60
+  hosted runs of reference scenario 33, about a quarter, it ignored the same statements in
+  `SKILL.md`. The rule is in context before the first line of code; with a rule file installed,
+  none of 30 runs did.
+- The rule file only repeats rules that `SKILL.md` states and points to the skill for the rest.
+  A change to one of those rules changes both files in the same commit. Don't add a rule there
+  that `SKILL.md` doesn't state.
+- Keep the rule file to statements a hosted run showed the solver ignoring in `SKILL.md`. A rule
+  that needs an exception stays in `SKILL.md`, next to its conditions: the rule file is read
+  before every task, and an exception spelled out there reads as permission.
 - Keep the highest-risk replay failures near the top of `SKILL.md`, before the normal workflow.
   Agents have read the skill and still repeated fake one-Optional collection loops when that rule
   appeared only as one item in a longer list.

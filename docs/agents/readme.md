@@ -26,6 +26,7 @@ Use this when editing `README.md`, examples, motivation wording, or user-facing 
   regression safety-net scenarios. Say that broader Optional coverage in `evals-reference/` and
   solved safety-net coverage in `evals-regression/` should be reported separately from the main
   score.
+- Say near the install commands that the package ships one skill and one always-on rule.
 - Keep the ownership boundary visible in one short README section that links the companion
   package; the full list lives in [Ownership Boundaries](ownership-boundaries.md).
 - Use `main score` and `main eval set` consistently in public and maintainer docs.
