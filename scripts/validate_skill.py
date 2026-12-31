@@ -59,7 +59,9 @@ def parse_frontmatter(text: str) -> dict[str, str]:
             raise ValueError(
                 f"frontmatter line {line_number}: unquoted value contains ': ' or ' #', which YAML does not parse as text"
             )
-        frontmatter[key] = value.strip('"').strip("'")
+        if len(value) >= 2 and value[0] in ("'", '"') and value[-1] == value[0]:
+            value = value[1:-1]
+        frontmatter[key] = value
 
     return frontmatter
 
@@ -182,7 +184,8 @@ def validate_skill(skill_path: Path) -> list[str]:
         _, metadata_failures = parse_openai_agent_metadata(agent_metadata.read_text(encoding="utf-8"))
         failures.extend(f"{agent_metadata}: {failure}" for failure in metadata_failures)
 
-    package_manifests = [Path(".tessl-plugin/plugin.json"), Path("tile.json")]
+    root = skill_path.resolve().parents[1]
+    package_manifests = [root / ".tessl-plugin/plugin.json", root / "tile.json"]
     existing_manifests = [path for path in package_manifests if path.exists()]
     if not existing_manifests:
         failures.append("missing Tessl package manifest: .tessl-plugin/plugin.json or tile.json")
