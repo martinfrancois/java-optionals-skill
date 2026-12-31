@@ -49,7 +49,14 @@ separates those records. Even the same judge can give different marks. The local
 solver runs in restricted mode and receives the installed skill directly.
 Tessl supplies its own harness, activation instructions and grading prompt.
 
+To see which judges a saved report lists, run
+`python3 scripts/local_screen_judge.py --hosted-judges <report>`.
+The summary labels judge evidence as `reported`, `primary`, `different`, `unknown` or `unrecorded`.
+
 ## Replay a hosted run
+
+Select the solutions with `--arm baseline`, `--arm skill` or `--arm all`.
+Use `--jobs` to change the number of concurrent jobs (default 4).
 
 `scripts/replay_hosted.py` downloads the scored solutions of one hosted
 run, grades each with `scripts/local_screen_judge.py` and prints the
@@ -121,7 +128,8 @@ model on your Claude login, two when the first answer is malformed.
 
    Set `DEEPSEEK_API_KEY_FILE` to use another path. The scripts read the file at run time. Never
    paste the key into a shell profile, a commit, a transcript, or an issue.
-3. Make sure `claude` and `python3` are on `PATH`, and that `claude` is logged in with the
+3. Put `claude`, `python3` and `tessl` on `PATH` for the model check and screen.
+   Scenarios 33 and 50 also need `javac` for `standalone_java17`. Make sure `claude` is logged in with the
    account that will pay for the judge calls. The judge reads no user settings, so a login that
    lives only in `~/.claude/settings.json` (an `apiKeyHelper`, or an `env` block with
    `ANTHROPIC_API_KEY` or a provider's variables) does not reach it; export those variables in
@@ -146,7 +154,8 @@ scripts/local_screen.sh -m skill -n 2 -p 4 evals/*/ evals-reference/*/
 # more runs for a scenario whose two runs disagree
 scripts/local_screen.sh -n 4 -s 3 evals-reference/<scenario>     # runs 3 to 6
 
-# one line per scenario: run count, mean, min, max
+# Each group shows the run count, mean, min and max, plus solver revision, judge,
+# scorer version, reported judge, judge-status and models.
 scripts/local_screen.sh --summary
 scripts/local_screen.sh --summary -m skill
 ```
