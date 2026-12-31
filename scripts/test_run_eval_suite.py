@@ -126,6 +126,7 @@ sys.exit(99)
         if path_prefix is not None:
             path_parts.insert(0, str(path_prefix))
         env["PATH"] = os.pathsep.join(part for part in path_parts if part)
+        env["TMPDIR"] = str(self.root)
         env["STUB_TESSL_MODE"] = mode
         env["STUB_TESSL_LOG"] = str(self.log_file)
         env["STUB_TESSL_FAIL"] = "1" if fail else "0"
@@ -322,12 +323,11 @@ exec "{REAL_MV}" "$@"
         self.assertEqual(len(records), 1)
         self.assertFalse(self.lock_dir.exists())
         match = re.search(
-            r"Could not restore evals/\. The original is still in (\S+)",
+            r"Could not restore evals/\. The original is still in (.+)",
             proc.stderr,
         )
         self.assertIsNotNone(match, f"unexpected stderr: {proc.stderr!r}")
         backup_path = Path(match.group(1))
-        self.addCleanup(shutil.rmtree, backup_path.parent, ignore_errors=True)
         self.assertTrue(backup_path.is_dir(), f"backup missing: {backup_path}")
         self.assertEqual(
             (backup_path / "01-main-a" / "task.md").read_text(encoding="utf-8"),
