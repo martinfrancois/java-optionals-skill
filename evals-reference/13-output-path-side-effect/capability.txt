@@ -1,1 +1,1 @@
-Implement Java Optional fallback logic without eager fallback work or presence-check value reads.
+Refactor existing Optional usage to use ifPresentOrElse for side-effect boundaries.

@@ -1,1 +1,1 @@
-Implement Java Optional fallback logic without eager fallback work or presence-check value reads.
+Refactor multi-field Optional validation so each configured value is bound once instead of checked and then reopened, while preserving the warnings.

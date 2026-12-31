@@ -187,11 +187,12 @@ identifiers: a `Set` stream filtered on `arg.equals(x) || arg.startsWith(x + "="
 `findFirst()`, whose better shape uses `findAny()`, the item worth 50 of its 100 points. Under the
 rule in `docs/agents/evals.md` it stays in reference too.
 
-Capability coverage, which the promotion rule asks for besides the 30-point gap: `45`'s
-capability text is the same as `37`'s (and `35`'s, now in reference), Optional fallback logic in
-an implementation task, and `09`'s bind-once cleanup overlaps the bind-once item of `57`. Neither
-adds a new capability area; martinfrancois's go-ahead to promote these candidates is the reason
-they moved. `05`'s capability matched `19`'s.
+Capability coverage, which the promotion rule asks for besides the 30-point gap: at promotion,
+`45`'s capability text was a copy of `37`'s (and `35`'s, now in reference), Optional fallback logic
+in an implementation task, and `09`'s bind-once cleanup overlaps the bind-once item of `57`. Neither
+counted as a new capability area; martinfrancois's go-ahead to promote these candidates is the
+reason they moved. `05`'s capability matched `19`'s. `45` is a cleanup task, and its capability text
+now describes the multi-field validation it tests.
 
 The main suite is `09`, `37`, `45`, `51`, `55`, `57`: 273 without the skill against 600 with it
 in `01a19cac-5099-75d5-adec-f704024dd23c`, about 2.20x.
