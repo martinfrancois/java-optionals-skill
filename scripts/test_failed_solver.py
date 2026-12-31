@@ -6,6 +6,26 @@ import unittest
 from pathlib import Path
 
 
+class ArgumentTest(unittest.TestCase):
+    def test_invalid_options_fail_before_screening(self):
+        script = Path(__file__).with_name("local_screen.sh").resolve()
+        for flag in ("-n", "-p", "-s", "-m"):
+            cases = [[]] if flag == "-m" else [[], ["0"], ["-1"], ["1.5"], ["abc"]]
+            for values in cases:
+                with self.subTest(flag=flag, values=values), tempfile.TemporaryDirectory() as tmp:
+                    out = Path(tmp) / "out"
+                    result = subprocess.run(
+                        ["bash", str(script), flag, *values],
+                        env={**os.environ, "LOCAL_SCREEN_OUT": str(out)},
+                        capture_output=True,
+                        text=True,
+                        timeout=5,
+                    )
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn(flag, result.stderr)
+                    self.assertFalse(out.exists())
+
+
 class FailedSolverTest(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()

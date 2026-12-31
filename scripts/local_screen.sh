@@ -34,6 +34,18 @@ key_file="${DEEPSEEK_API_KEY_FILE:-$HOME/deepseek-api-key}"
 runs=2; par=3; mode=baseline; start=1; summary=0
 while [ $# -gt 0 ]; do
   case "$1" in
+    -n|-p|-m|-s)
+      if [ $# -lt 2 ]; then
+        echo "$1 requires a value" >&2
+        exit 2
+      fi
+      if [[ "$1" != -m && ! "$2" =~ ^[1-9][0-9]*$ ]]; then
+        echo "$1 requires a positive integer" >&2
+        exit 2
+      fi
+      ;;
+  esac
+  case "$1" in
     -n) runs="$2"; shift 2 ;;
     -p) par="$2"; shift 2 ;;
     -m) mode="$2"; shift 2 ;;
