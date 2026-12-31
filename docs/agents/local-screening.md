@@ -55,9 +55,6 @@ The summary labels judge evidence as `reported`, `primary`, `different`, `unknow
 
 ## Replay a hosted run
 
-Select the solutions with `--arm baseline`, `--arm skill` or `--arm all`.
-Use `--jobs` to change the number of concurrent jobs (default 4).
-
 `scripts/replay_hosted.py` downloads the scored solutions of one hosted
 run, grades each with `scripts/local_screen_judge.py` and prints the
 hosted and local scores side by side, with every item where the two
@@ -101,8 +98,10 @@ the summary. A `primary` status is an estimate from usage totals. The
 requested model accounts for at least about 90% of the usage, beside a
 small helper call. The replay counts those grades with the `reported`
 ones and says how many it counted.
-The script replays only completed runs. `--repeats` grades each
-solution several times and reports the largest spread. Output goes to
+The script replays only completed runs. `--arm baseline` or
+`--arm skill` limits the replay to one arm (default `all`), and
+`--jobs` sets how many grades run in parallel (default 4). `--repeats`
+grades each solution several times and reports the largest spread. Output goes to
 a new directory under the system temp dir unless `--out` names another
 one outside the checkout. A run fetched by ID is saved there as
 `report-<run-id>.json`. A reused `--out` stops the replay when a file
