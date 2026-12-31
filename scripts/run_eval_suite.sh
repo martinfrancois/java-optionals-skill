@@ -210,7 +210,7 @@ if [[ "${#scenarios[@]}" -gt 0 ]]; then
       echo "Unknown $suite scenario: $requested" >&2
       exit 1
     fi
-    candidate="$(CDPATH='' cd -- "$candidate" && pwd -P)"
+    candidate="$(CDPATH='' cd -P -- "$candidate" && pwd -P)"
     if [[ "${candidate%/*}" != "$suite_real" ]]; then
       echo "Scenario is not in $source_dir/: $requested" >&2
       exit 2
