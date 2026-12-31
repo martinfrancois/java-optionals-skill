@@ -10,7 +10,8 @@ from validate_skill import parse_openai_agent_metadata
 
 def main() -> int:
     failures: list[str] = []
-    for path in Path("skills").glob("*/agents/openai.yaml"):
+    skills = Path(__file__).resolve().parents[1] / "skills"
+    for path in skills.glob("*/agents/openai.yaml"):
         _, metadata_failures = parse_openai_agent_metadata(path.read_text(encoding="utf-8"))
         failures.extend(f"{path}: {failure}" for failure in metadata_failures)
     if failures:
