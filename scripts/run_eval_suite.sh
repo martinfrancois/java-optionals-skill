@@ -28,7 +28,7 @@ Model-selection note:
   - https://docs.tessl.io/changelog
   - https://tessl.io/blog/why-were-changing-our-default-eval-model/
 
-Do not pass --variant or --skip-baseline. This script chooses variants from the suite purpose.
+Do not pass --variant, --variant-json, or --skip-baseline. This script chooses variants from the suite purpose.
 The default Tessl solver is used unless an explicit --agent is passed after --.
 The runner passes --skill java-optionals so with-context runs exercise this skill instead of relying on
 solver auto-selection for final readiness evidence. It also passes --force so runs after a skill or
@@ -88,8 +88,8 @@ while [[ $# -gt 0 ]]; do
       extra_args=("$@")
       break
       ;;
-    --variant|--variant=*|--skip-baseline|--skip-baseline=*)
-      echo "Do not pass --variant or --skip-baseline; scripts/run_eval_suite.sh chooses variants by suite." >&2
+    --variant|--variant=*|--variant-json|--variant-json=*|--skip-baseline|--skip-baseline=*)
+      echo "Do not pass --variant, --variant-json, or --skip-baseline; scripts/run_eval_suite.sh chooses variants by suite." >&2
       exit 2
       ;;
     *)
@@ -99,10 +99,10 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-for arg in "${extra_args[@]}"; do
+for arg in ${extra_args[@]+"${extra_args[@]}"}; do
   case "$arg" in
-    --variant|--variant=*|--skip-baseline|--skip-baseline=*)
-      echo "Do not pass --variant or --skip-baseline; scripts/run_eval_suite.sh chooses variants by suite." >&2
+    --variant|--variant=*|--variant-json|--variant-json=*|--skip-baseline|--skip-baseline=*)
+      echo "Do not pass --variant, --variant-json, or --skip-baseline; scripts/run_eval_suite.sh chooses variants by suite." >&2
       exit 2
       ;;
   esac
@@ -140,8 +140,43 @@ fi
 
 repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 source_path="$repo_root/$source_dir"
+staged_evals="$repo_root/evals"
 skill_args=(--skill java-optionals)
 freshness_args=(--force)
+
+git_dir="$(git -C "$repo_root" rev-parse --absolute-git-dir 2>/dev/null || echo "$repo_root")"
+lock_dir="$git_dir/run_eval_suite.lock"
+lock_owned=false
+restore_failed=false
+tmp_dir=""
+backup_evals=""
+
+cleanup() {
+  set +e
+  if [[ -d "$backup_evals" ]]; then
+    if ! rm -rf "${staged_evals:?}" || ! mv "$backup_evals" "$staged_evals"; then
+      echo "Could not restore evals/. The original is still in $backup_evals" >&2
+      restore_failed=true
+    fi
+  fi
+  if [[ "$restore_failed" == false && -n "$tmp_dir" ]]; then
+    rm -rf "${tmp_dir:?}"
+  fi
+  if [[ "$lock_owned" == true ]]; then
+    rmdir "$lock_dir"
+  fi
+  if [[ "$restore_failed" == true ]]; then
+    exit 1
+  fi
+}
+trap cleanup EXIT
+
+if ! mkdir "$lock_dir" 2>/dev/null; then
+  echo "Cannot create $lock_dir. If no run is active, remove it and retry." >&2
+  exit 1
+fi
+lock_owned=true
+
 if [[ ! -d "$source_path" ]]; then
   echo "Missing suite directory: $source_path" >&2
   exit 1
@@ -155,52 +190,42 @@ if [[ "$suite" == "main" && "${#scenarios[@]}" -eq 0 ]]; then
 
   (
     cd "$repo_root"
-    tessl eval run "${variant_args[@]}" "${skill_args[@]}" "${freshness_args[@]}" ${extra_args[@]+"${extra_args[@]}"} .
+    tessl eval run ${variant_args[@]+"${variant_args[@]}"} "${skill_args[@]}" "${freshness_args[@]}" ${extra_args[@]+"${extra_args[@]}"} .
   )
   exit 0
 fi
 
-tmp_dir="$(mktemp -d)"
-backup_evals="$tmp_dir/evals-original"
-staged_evals="$repo_root/evals"
-if [[ "$suite" == "main" ]]; then
-  source_path="$backup_evals"
-fi
-
-restore() {
-  set +e
-  if [[ -d "$backup_evals" ]]; then
-    rm -rf "$staged_evals"
-    mv "$backup_evals" "$staged_evals"
-  fi
-  rm -rf "$tmp_dir"
-}
-trap restore EXIT
-
-mv "$staged_evals" "$backup_evals"
-mkdir -p "$staged_evals"
-
-copy_scenario() {
-  local requested="$1"
-  local candidate
-
-  if [[ -d "$source_path/$requested" ]]; then
-    candidate="$source_path/$requested"
-  elif [[ -d "$requested" ]]; then
-    candidate="$(cd "$requested" && pwd)"
-  else
-    local base
-    base="$(basename "$requested")"
-    if [[ -d "$source_path/$base" ]]; then
-      candidate="$source_path/$base"
+names=()
+if [[ "${#scenarios[@]}" -gt 0 ]]; then
+  suite_real="$(CDPATH='' cd -- "$source_path" && pwd -P)"
+  for requested in ${scenarios[@]+"${scenarios[@]}"}; do
+    if [[ -d "$source_path/$requested" ]]; then
+      candidate="$source_path/$requested"
+    elif [[ -d "$requested" ]]; then
+      candidate="$requested"
+    elif [[ -d "$repo_root/$requested" ]]; then
+      candidate="$repo_root/$requested"
     else
       echo "Unknown $suite scenario: $requested" >&2
       exit 1
     fi
-  fi
+    candidate="$(CDPATH='' cd -- "$candidate" && pwd -P)"
+    if [[ "${candidate%/*}" != "$suite_real" ]]; then
+      echo "Scenario is not in $source_dir/: $requested" >&2
+      exit 2
+    fi
+    names+=("${candidate##*/}")
+  done
+fi
 
-  cp -a "$candidate" "$staged_evals/"
-}
+tmp_dir="$(mktemp -d)"
+backup_evals="$tmp_dir/evals-original"
+if [[ "$suite" == "main" ]]; then
+  source_path="$backup_evals"
+fi
+
+mv "$staged_evals" "$backup_evals"
+mkdir -p "$staged_evals"
 
 if [[ "${#scenarios[@]}" -eq 0 ]]; then
   found=false
@@ -215,8 +240,8 @@ if [[ "${#scenarios[@]}" -eq 0 ]]; then
     exit 1
   fi
 else
-  for scenario in "${scenarios[@]}"; do
-    copy_scenario "$scenario"
+  for name in ${names[@]+"${names[@]}"}; do
+    cp -a "$source_path/$name" "$staged_evals/"
   done
 fi
 
@@ -227,5 +252,5 @@ echo "Eval mode: $variant_label"
 
 (
   cd "$repo_root"
-  tessl eval run "${variant_args[@]}" "${skill_args[@]}" "${freshness_args[@]}" ${extra_args[@]+"${extra_args[@]}"} .
+  tessl eval run ${variant_args[@]+"${variant_args[@]}"} "${skill_args[@]}" "${freshness_args[@]}" ${extra_args[@]+"${extra_args[@]}"} .
 )
