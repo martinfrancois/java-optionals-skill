@@ -55,6 +55,7 @@ INTERNAL_LABEL_ALLOW_PATTERNS = (
 )
 EXPLICIT_INVOCATION_PATTERNS = (
     r"\$java-optionals\b",
+    r"(?:^|\s)/java-optionals\b",
     r"\buse\s+java-optionals\b",
     r"\buse\s+the\s+java-optionals\s+skill\b",
     r"\bjava-optionals\s+skill\b",
@@ -436,7 +437,7 @@ def validate_scenario(scenario: Path, main_eval_root: Path | None) -> list[str]:
         names.add(str(name))
         if not isinstance(description, str) or not description.strip():
             failures.append(f"{criteria_file}: checklist item {index} needs a non-empty description")
-        if not isinstance(max_score, int) or max_score <= 0:
+        if type(max_score) is not int or max_score <= 0:
             failures.append(f"{criteria_file}: checklist item {index} needs a positive integer max_score")
             max_score = 0
         category = item.get("category")
@@ -770,7 +771,7 @@ def main() -> int:
                         continue
                     category = item.get("category")
                     max_score = item.get("max_score")
-                    if category in main_eval_category_scores and isinstance(max_score, int):
+                    if category in main_eval_category_scores and type(max_score) is int:
                         main_eval_category_scores[category] += max_score
         if main_eval_dirs and not main_eval_invocations["natural"]:
             failures.append("evals: main eval set must include a natural invocation scenario")
