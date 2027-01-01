@@ -22,10 +22,10 @@ topics, or the CodeQL code scanning settings.
   `.tessl-plugin/plugin.json`.
   `tessl plugin lint .`, `tessl plugin publish --dry-run --skip-evals .`, and
   `tessl plugin publish --dry-run --bump patch .` are the authority for package validity here.
-  `tessl plugin pack` must include `skills/java-optionals/SKILL.md` and the referenced files under
-  `skills/java-optionals/references/`. Do not add a `skills` field or migrate to `tile.json` unless
-  those pinned CLI checks or current official docs prove the active skill is not included,
-  discoverable, or publishable.
+  `tessl plugin pack` must include `skills/java-optionals/SKILL.md`, the referenced files under
+  `skills/java-optionals/references/`, and `rules/java-optionals.md`. Do not add a `skills` field
+  or migrate to `tile.json` unless those pinned CLI checks or current official docs prove the
+  active skill is not included, discoverable, or publishable.
 
 ## CodeQL Code Scanning
 

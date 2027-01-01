@@ -230,6 +230,41 @@ their expected answer as a worked example (see `evals/NUMBERING.md`). They keep 
 checklists. In hosted run `01a19cac-5099-75d5-adec-f704024dd23c` they scored 19, 80, and 44
 without the skill and 100 with it.
 
+## The `flatMap` example moved to another domain (2026-11-06)
+
+Section 1a of `references/optional-examples.md` was the `Retry-After` chain that sent `10` back
+from main. It now shows an employee's manager and desk phone, with no header, parser, nullable
+start, or computed fallback. The overlap check finds no shared identifiers or runs for `10` or
+`60`, down from 4 identifiers for `10`. Task, criteria, and capability text of `10` are unchanged.
+
+The numbers above were measured on the old text, so `10` stays here until a hosted run on the new
+text. `SKILL.md` still shows a nullable source, `map`, `flatMap(this::parseValue)`, and
+`orElseGet` in a quote domain. That is the same chain shape as the 60-point item of `10`, and the
+overlap check doesn't read `SKILL.md`, so a clean check doesn't settle it.
+
+`19` and `35` keep their overlap. Their examples, `CommandRedactor` and the selector and output
+sink, are long, and `03`, `05`, `12`, `13`, `15`, `18`, `33`, `39`, and `50` share them too.
+
+### Hosted run on the new text (2026-11-08)
+
+Both arms, run `01a1ba83-fba7-7367-8c05-a83dcb9cd6b5`, on this branch at `82858dd`. The later
+commits on the branch change only the constant-selection example in `SKILL.md` step 1, not the
+quote snippet or anything else `10` touches.
+
+| Scenario | Baseline | With skill |
+| --- | --- | --- |
+| `10-first-pass-retry-backoff` | 20 | 100 |
+
+The skill was activated in the with-skill cell. The baseline lost the 60-point item and the
+20-point antipattern item. `scripts/classify_eval_result.py` recommends main: an 80-point gap
+against the 30-point floor. The skill arm wrote `Optional.ofNullable(response)`, `flatMap` to the
+header, `flatMap(this::parseRetryAfter)`, and `orElseGet` to the backoff, the shape of the
+`SKILL.md` quote snippet above. So the skill still gets `10` right without the old example, but
+the run can't show the solver worked the chain out without that snippet. Under the overlap rule in
+`docs/agents/evals.md`, which now counts `SKILL.md` examples, the snippet is `10`'s 60-point
+answer with renamed identifiers. `10` stays here unless martinfrancois decides the snippet is fine
+in a main scenario or it changes, and #183 shows no loss elsewhere on this text.
+
 ## Promotion check of the six main candidates (2026-11-02)
 
 `09` and `45` moved to `evals/` (numbers and runs in `evals/NUMBERING.md`). Four stay here:
@@ -354,6 +389,29 @@ The targeted run above happened on 2026-11-08, earlier than the credit reset it 
 `01a1ba83-cf72-76dd-b786-56091b3bc4f7`, 42 without the skill and 100 with it, skill activated.
 `56` moved to `evals/`; `evals/NUMBERING.md` has the main totals.
 
+## Reference on the prose constant-selection rule (2026-11-09)
+
+Every reference scenario ran with both arms on the final text of #181, run
+`01a1be6f-96ec-72a9-8101-0f79234779ba`, skill activated in every with-skill cell. Forty of the
+42 scored 100 with the skill. The two misses:
+
+- `54-optional-upsert-side-effect-boundary` scored 63, keeping two pipelines over the same
+  `Optional`. Its isolated rerun, `01a1be79-037a-7223-a682-6d3e02dbb4ae`, scored 100 in both runs.
+- `33-implement-command-sanitizer` scored 83, then 83 and 100 in the rerun above, 86, 100, and 100
+  in `01a1be90-f4fc-71b3-aef3-acdfaad4e2ee`, and 100, 48, 100, 100, and 96 in
+  `01a1beac-cfc9-77ef-bcbe-03e070544b98`: 100 in six of eleven runs. The 83s and the 86 used
+  `findFirst()` where any match is equivalent, losing most of "Uses findAny for equivalent matches"
+  and part of "Uses real collection Optional lookup"; the first 83 of the rerun also lost two points
+  on "Avoids overcomplicated loop control". The 48 used `Set.contains` and no `Optional` at all, and
+  the 96 lost three points on "Uses Optional result directly". On the released 1.0.4 text it scored
+  88, 100, and 100 in `01a1be82-b088-75dc-a754-e21f6e38d68e` and 100, 78, 100, 100, and 100 in
+  `01a1beac-cfb6-7797-9d5d-91f1df793440`: 100 in six of eight. The 78 used `findFirst()` for one
+  match path and `Set.contains` for the other, and the 88 used `findAny()` for one match path and
+  `Set.contains` for the other, losing points on the same two items. The `findFirst()` miss predates
+  #181. The no-`Optional` 48 appeared once, on this text only; eleven and eight runs can't tell
+  whether #181 makes it likelier, and nothing in the #181 diff touches lookups or `findAny`. #188
+  tracks `33`.
+
 ## Checklists rewritten for the Sonnet 5.5 judge (2026-12-14)
 
 Tessl's judge was `claude-sonnet-4-6` in the runs of 2026-11-09 and is `claude-sonnet-5-5` in the
@@ -444,3 +502,74 @@ so the three runs predate the final wording. The next hosted reference run is th
 four other candidate skill texts, the solver wrote a helper that returns `null`, although the
 skill was loaded in every one of them. No skill wording tried changed that rate by more than two
 runs of the same text differ, so this change adds no lookup rule to the skill. #188 tracks it.
+
+## The always-on rule and `33` (2026-12-14)
+
+`rules/java-optionals.md` is new. Tessl installs it into the agent's standing instructions, so the
+solver has it before it reads the task. It was added because the solver ignored two statements of
+`SKILL.md` in `33` at a steady rate, whatever the wording: across the 60 with-skill runs of the
+table above and of four other candidate texts, 10 returned `null` from a lookup helper and 6
+ended the lookup in `findFirst()`. On the final wording of the checklist those shapes score 53
+and 87. The skill was activated in all 16.
+
+`33` with the skill, ten runs each. The scores are Tessl's. The checklist was reworded between
+the first three runs and the fourth; replayed locally on the final wording, the first three keep
+every score except the 87, which becomes 92:
+
+| Runtime text | Runs | Scores | Null helper or `findFirst()` |
+| --- | --- | --- | --- |
+| #181, no rule | `01a275f7-a2ee-7652-b8f8-43e403fa06a5` | 8 at 100, 2 at 53 | 2 of 10 |
+| #181 and the rule, first wording (five rules) | `01a27614-07ae-76e7-b0c0-ddfac88b9de8`, `01a2762e-f66e-75a2-9f21-30bc91c47a35` | 19 at 100, 1 at 87 | 0 of 20 |
+| #181 and the rule, two rules | `01a27661-01be-7567-857f-b5ad9c6ae336` | 8 at 100, 2 at 92 | 0 of 10 |
+
+The three runs under 100 with the rule all split the lookup into one pipeline for the exact form
+and one for the `option=value` form. The 87 lost 6 points for that on the lookup item and 4 on
+"Uses Optional result directly"; the final wording counts it once, in the lookup item. That is 3
+of 30, and nothing in the rule or the skill addresses it beyond the worked example. #188 tracks
+`33`.
+
+### Why the rule holds two rules only
+
+The first wording also told the solver to consume an `Optional` once and to keep a plain branch at
+checked IO. A code review found those two broader than `SKILL.md`, so a second wording spelled out
+their limits: a presence check that reads no value is fine, and at a checked boundary the code
+returns from the empty guard and then reads the value. On that wording the main run
+`01a27657-8935-77cd-bb87-fdd8a1dbade8` scored 44 on `56`, whose solution kept the `isEmpty()` and
+`get()` the task asks to remove, and 92 on `45` for an `isEmpty()` pre-check. `56` scored 100 in
+the three main runs on the other wordings. One run is thin evidence, but the miss is the code that
+sentence describes, so the rule now holds only the two statements the solver was measured
+ignoring, and every exception stays in `SKILL.md`. `docs/agents/skill-behavior.md` records that
+as a maintenance rule.
+
+## Reference with the skill on the Sonnet 5.5 judge (2026-12-14)
+
+All 42 reference scenarios ran once with the skill on the text with the two-rule file, run
+`01a27675-26b5-719d-ab5b-87fe6dd2ed36`. The skill was activated in every cell. 36 scored 100,
+`33`, `50` and `54` among them. The other six:
+
+| Scenario | Score | What the judge took points for |
+| --- | --- | --- |
+| `60-usable-retry-hint-before-fallback` | 91 | the negative check sits in `parseRetryIn`, not in a `filter` of the pipeline |
+| `08-nullable-interop` | 95 | the review calls a boundary change an API change, "framing slightly muddled" |
+| `14-review-null-workaround` | 96 | "slightly less explicit about being the same smell" |
+| `15-review-loop-overcorrection` | 96 | the review gives "the project rule" as its reason |
+| `41-setup-defaults-feature` | 98 | `orElseGet` nesting where the item names `or()` |
+| `53-domain-selection-lazy-fallback` | 99 | a stream over the varargs names, "a slight extra" |
+
+None of the six solutions has a defect its task names. Replayed with the local judge on the old
+wording, `53`, `15` and `60` scored 100 in both gradings, while `08` scored 87 and 91 against 95
+hosted, so the items left the size of a deduction to the judge. Seven items in the six scenarios
+now list what earns full marks and what each defect costs; names and weights are unchanged. On the
+new wording the six hosted solutions score 100 in each of three local gradings, and the November
+solutions keep their grades: with the skill 100 in every grading, without it 45 for `08` (50
+before), 26 for `15`, 58 for `41`, 100 for `14` and `53`, 98 and 99 for `60` (97 and 96 before).
+
+The review of `15` cited the rule file as its reason, and the review of `08` quoted the skill.
+`SKILL.md` step 7 and the rule now say to explain the Java behavior instead. The six scenarios
+then ran again with the skill, on that text and the new wording, run
+`01a2768c-aa0d-76fe-83cf-695a46e59985`: 100 in all six.
+
+Not run, because Tessl blocked hosted runs while the main run on the same text was under way
+(`blocked: true` at 5,080 credits): the reference suite without the skill on the Sonnet 5.5
+judge, and the 36 other reference scenarios on the text with the step 7 sentence. #183 lists the
+commands.

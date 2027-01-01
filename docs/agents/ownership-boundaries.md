@@ -37,11 +37,12 @@ in the run:
 scripts/run_composed_eval.sh ../java-optionals-skill main
 ```
 
-The main suite is required whenever either package changes runtime text; run `reference` and
-`regression` too when the change touches review wording. After other changes, run them too unless
-Tessl blocks hosted runs; going past the monthly credit allowance is no reason to skip them. The
-companion repository owns the runner and runs the check before its releases; this repository runs
-it when its own runtime changes. Local validation alone doesn't satisfy this check.
+The main suite is required whenever either package changes runtime text (here
+`skills/java-optionals/` or `rules/`); run `reference` and `regression` too when the change touches
+review wording. After other changes, run them too unless Tessl blocks hosted runs; going past the
+monthly credit allowance is no reason to skip them. The companion repository owns the runner and
+runs the check before its releases; this repository runs it when its own runtime changes. Local
+validation alone doesn't satisfy this check.
 
 When a scenario misses 100 with both skills activated, read the lost criterion's reasoning and
 rerun that scenario once in isolation. Change this package's wording only if the miss repeats;

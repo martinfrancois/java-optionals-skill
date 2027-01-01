@@ -74,6 +74,11 @@ PR #173 text:
   stays. With `09` gone to reference, `37`, `45`, `51`, `55`, and `57` each have a composition
   cell at 100.
 
+## Regression on the prose constant-selection rule (2026-11-09)
+
+All 13 regression scenarios ran with the skill only on the final text of #181, run
+`01a1be6f-b43a-7277-a9b9-9fbcf5c7412c`, and scored 100 with the skill activated.
+
 ## 04 and 52 reworded for the Sonnet 5.5 judge (2026-12-14)
 
 "Keeps parser readable" in `04-frontmatter-port-feature` and "Uses findAny for equivalent

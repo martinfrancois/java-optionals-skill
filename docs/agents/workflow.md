@@ -76,6 +76,9 @@ release-readiness.
   scripts/run_eval_suite.sh main
   ```
 
+  Runtime text is `skills/java-optionals/` plus the always-on rule `rules/java-optionals.md`. In
+  this file, a runtime skill text or runtime reference change includes a change to the rule.
+
   For runtime skill text or runtime reference changes, progressively widen the hosted checks before
   calling the PR done: first affected scenarios, then the full main suite, then every reference
   scenario with both variants, then every regression scenario with context only. The final post-change
@@ -113,7 +116,7 @@ release-readiness.
   ```
 
   No CI workflow runs this review, publish included. Each run costs 10 Tessl credits, and the
-  judge has scored unchanged text anywhere from 94 to 100, so a CI gate would mean paying for
+  judge has scored unchanged text anywhere from 91 to 100, so a CI gate would mean paying for
   re-rolls. Run it by hand whenever the skill text changes. Tessl caches a review per skill text,
   so a text that once scored 97 returns 97 on every rerun; pass `--force` when a score has to be
   fresh.
@@ -121,8 +124,8 @@ release-readiness.
 - Pull request titles and commits must use Conventional Commits. Release Please uses them to update
   `CHANGELOG.md`, `.tessl-plugin/plugin.json`, and GitHub releases.
   Any change that could affect hosted lift, baseline score, with-context score, skill activation, runtime skill behavior, active eval tasks, active eval criteria, or active eval membership must be made in a separate commit. Label it as lift-sensitive in the PR summary and include a revert strategy.
-  - Use `fix(skill): ...` for corrections to `skills/java-optionals/SKILL.md` or files it links as
-    runtime references.
+  - Use `fix(skill): ...` for corrections to `skills/java-optionals/SKILL.md`, files it links as
+    runtime references, or `rules/java-optionals.md`.
   - Use `feat(skill): ...` when adding a new runtime capability or materially broader skill behavior.
   - Use `test(evals): ...` when adding, moving, or reclassifying scenarios without changing their
     scoring intent.

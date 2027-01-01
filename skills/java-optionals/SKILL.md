@@ -41,17 +41,15 @@ loop, an `orElse(null)` branch, or a generic unwrapping helper.
    return cart.map(this::summarize).orElseGet(() -> createSummary(cartId));
    ```
 
-   The same rule covers a presence check that only picks one of two constants:
-   `promoCode.isPresent() ? Shipping.EXPRESS : Shipping.STANDARD` becomes
-   `promoCode.map(code -> Shipping.EXPRESS).orElse(Shipping.STANDARD)`. When the present branch
-   also does something (logs, sends, writes) before returning its value, keep it a plain
-   `if (promoCode.isPresent())` branch; neither `map` nor `ifPresent` is clearer there.
+   The same rule covers a presence check that only picks one of two constants: map any present
+   value to the first constant and take the second with `orElse`. When the present branch also
+   does other work, such as logging or connecting, keep the plain `if` branch; neither `map` nor
+   `ifPresent` is clearer there.
    One Optional, one terminal. Decide present or absent once, and give helpers the value, never
    the `Optional`: `attachment.map(Attachment::bytes).ifPresent(this::rejectOversize)`.
 
-2. Match the API to the operation: `map` for transforms, `flatMap` for Optional-returning calls,
-   `orElseGet` for non-trivial fallback work, and `orElseThrow` only when absence is an error. Keep
-   fallback computation inside the supplier; don't assign or return it before checking the Optional.
+2. Keep fallback work lazy: `orElseGet` with the computation inside the supplier, never assigned or
+   returned before the Optional is checked. Use `orElseThrow` only when absence is an error.
 
    ```java
    Quote quoteFor(Source source, Request request) {   // source may be null
@@ -101,6 +99,8 @@ loop, an `orElse(null)` branch, or a generic unwrapping helper.
      ```java
      return new LegacyTicket(id, note.orElse(null));   // LegacyTicket.note() is null when absent
      ```
+   - Explain the Java behavior. Don't cite this skill, a rule, a checklist, or a scan as the
+     reason for a finding.
 8. Verify each changed branch. Run focused tests or trace present/absent/fallback cases. Confirm
    return values, exceptions, prompts, side effects, laziness, output, and branch order. Run the
    Hard Stops marker scan; fix relevant hits and re-scan.
