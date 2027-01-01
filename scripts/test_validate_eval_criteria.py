@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fixture tests for the invocation and runtime-reference overlap rules in validate_eval_criteria.py."""
+"""Fixture tests for the invocation, max_score, and runtime-reference overlap rules in validate_eval_criteria.py."""
 
 from __future__ import annotations
 
@@ -36,12 +36,13 @@ def write_scenario(
     invocation: str = "natural",
     rationale: str | None = None,
     evidence_type: str = "ordinary_lift",
+    items: list[dict[str, object]] | None = None,
 ) -> Path:
     scenario = root / suite / name
     scenario.mkdir(parents=True)
     (scenario / "task.md").write_text(task(prompt), encoding="utf-8")
     (scenario / "capability.txt").write_text("java-optionals\n", encoding="utf-8")
-    items = checklist()
+    items = checklist() if items is None else [dict(item) for item in items]
     categories = {item["name"]: item.pop("category") for item in items}
     criteria = {"context": "Fixture scenario.", "type": "weighted_checklist", "checklist": items}
     (scenario / "criteria.json").write_text(json.dumps(criteria, indent=2) + "\n", encoding="utf-8")
@@ -102,6 +103,45 @@ class InvocationRuleTests(ValidatorTestCase):
             result = self.run_validator(root, scenario)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("natural scenario explicitly invokes the skill", result.stderr)
+
+    def test_slash_command_requires_explicit_invocation(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            scenario = write_scenario(root, "evals-reference", "01-natural", "Run /java-optionals on Example.")
+            result = self.run_validator(root, scenario)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("natural scenario explicitly invokes the skill", result.stderr)
+
+    def test_slash_command_at_start_is_explicit_but_a_path_is_not(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            scenario = write_scenario(root, "evals-reference", "01-command", "Tidy Example.", "explicit")
+            (scenario / "task.md").write_text("/java-optionals tidy Example. Assume Java 17.", encoding="utf-8")
+            write_scenario(root, "evals-reference", "02-path", "Review path/java-optionals for context.")
+            result = self.run_validator(root, root / "evals-reference")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
+class MaxScoreRuleTests(ValidatorTestCase):
+    def test_boolean_is_not_an_integer_score_or_part_of_the_category_total(self) -> None:
+        # Split the five maintainability points so counting True as 1 would satisfy the 5% minimum.
+        items = checklist()
+        items[-1]["max_score"] = 4
+        items.append({**items[-1], "name": "Avoids churn", "max_score": 1})
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            write_scenario(root, "evals", "01-example", "Tidy Example.", items=items)
+            valid = self.run_validator(root, root / "evals")
+            self.assertEqual(valid.returncode, 0, valid.stderr)
+            for score in (True, False):
+                with self.subTest(score=score):
+                    items[-1]["max_score"] = score
+                    case = root / str(score)
+                    write_scenario(case, "evals", "01-example", "Tidy Example.", items=items)
+                    result = self.run_validator(case, case / "evals")
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("needs a positive integer max_score", result.stderr)
+                    self.assertIn("maintainability scoring (4/99)", result.stderr)
 
 
 COPIED_EXAMPLE = (
